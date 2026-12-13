@@ -1,0 +1,53 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Docs: Foundry IP-firewall ignores all *.md except canonical README.md.
+# All portable architecture boundary rules, Wave 0-4 behavioral specs, testable
+# acceptance criteria, and full anonymized parity tables live inside README.md.
+*.md
+!README.md
+
+# Local workflow / DNA / verification harnesses
+dna/
+export-dna.ts
+scripts/verify/playtest-100.ts
+scripts/verify/verify-all.ts
+
+# Foundry IP-firewall & extracted oracle artifacts (never commit)
+.krunked-ftl-assets/
+.*-assets/
+.krunked-qa/
+.krunked-tmp/
+qa-artifacts/
+raw-exports/
+exports/
+*.dat
+*.pck
+*.pak
+*.wad
+*.exe
+*.dll
+
+# Test, coverage & Playwright artifacts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Secrets & environment files
+.env
+.env.*
+auth.json
+.credentials.json
+
+# OS / Editor / logs
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
