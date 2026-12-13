@@ -131,6 +131,8 @@ import {
 } from './overlays';
 import { drawHoverTooltip, type HoverTooltipSpec } from './tooltips';
 import { drawGeometricBurst, drawGeometricBolt, drawGeometricNode, drawGeometricShield, drawImpulseHull, drawSacredField } from './sacred';
+import { isHifiPresentation } from '../assets/presentationMode';
+import { paintHifiChrome } from './hifiArt';
 import { drawHullRim, drawRichSpaceVista, drawRoomDamage, paintGlow } from './vista';
 import {
   drawActiveBeamHoney,
@@ -1145,6 +1147,10 @@ function drawBevelPanel(
   bottomEdge: string = PALETTE.ironDark,
 ): void {
   if (r.w < 4 || r.h < 4) return;
+  if (isHifiPresentation()) {
+    paintHifiChrome(ctx, r.x, r.y, r.w, r.h, fill, '#e6c36a');
+    return;
+  }
   ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = fill;
@@ -1173,6 +1179,10 @@ function drawRetroButton(
 ): void {
   const shadow = opts.shadowPx ?? 3;
   const out = opts.outlinePx ?? 1;
+  if (isHifiPresentation()) {
+    paintHifiChrome(ctx, r.x, r.y, r.w, r.h, opts.disabled ? '#1a1f28' : opts.fill, opts.hovered ? '#ffffff' : (opts.topEdge ?? '#e6c36a'));
+    return;
+  }
   ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(r.x, r.y + r.h, r.w, shadow);
   ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -1458,8 +1468,8 @@ function drawShip(
   });
   ctx.restore();
 
-  // Legacy bitmap armor kept faint so crew bays still read against the new silhouette.
-  if (hasSprite(bp.spriteSlotId)) {
+  // Bitmap armor is the old silhouette. The high-res hull replaces it entirely.
+  if (!isHifiPresentation() && hasSprite(bp.spriteSlotId)) {
     ctx.save();
     ctx.globalAlpha = ship.cloakedSec > 0 ? 0.2 : 0.28;
     const spriteFrames = getSprite(bp.spriteSlotId)?.frames ?? 1;

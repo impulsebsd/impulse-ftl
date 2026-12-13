@@ -50,6 +50,8 @@ import {
   loadRunSave,
   saveRun,
 } from './app/runSave';
+import { setCompactPresentation, setPresentationMode } from './assets/presentationMode';
+
 import {
   loadVideoSettings,
   saveVideoSettings,
@@ -125,7 +127,7 @@ import {
   hitTestRoom,
   hitTestSectorBeacon,
   hitTestSectorTreeNode,
-  pointInRect,
+  pointInRect as pointInRectExact,
   type PlaytestDrawerButtonId,
   type ShipUpgradeTabId,
 } from './render/hitTest';
@@ -219,6 +221,18 @@ declare global {
     __IRON_VECTOR__?: IronVectorDebugHandle;
     __KRUNKED_QA__?: Readonly<KrunkedQaTelemetry>;
   }
+}
+
+let touchSlopPx = 0;
+
+function pointInRect(x: number, y: number, rect: { x: number; y: number; w: number; h: number }): boolean {
+  if (touchSlopPx <= 0) return pointInRectExact(x, y, rect);
+  return pointInRectExact(x, y, {
+    x: rect.x - touchSlopPx,
+    y: rect.y - touchSlopPx,
+    w: rect.w + touchSlopPx * 2,
+    h: rect.h + touchSlopPx * 2,
+  });
 }
 
 const SPEED_LADDER: readonly ActiveSimSpeed[] = [0.5, 1, 2];
@@ -330,6 +344,7 @@ function toggleBrowserFullscreen(): void {
 }
 
 function bootstrap(): void {
+  setPresentationMode('hifi');
   const canvas = document.getElementById('game-canvas');
   if (!(canvas instanceof HTMLCanvasElement)) return;
   canvas.width = DISPLAY_CONTRACT.logicalWidth;
@@ -367,7 +382,19 @@ function bootstrap(): void {
     activeLayout = getHudLayoutForPreset(videoSettings.viewportPreset);
     const logicalW = activeLayout.viewport.w;
     const logicalH = activeLayout.viewport.h;
-    const dpr = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+    const phone = window.innerWidth < 900 || window.innerHeight < 520;
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches === true;
+    touchSlopPx = coarse || phone ? 16 : 0;
+    setCompactPresentation(coarse || phone);
+    const dock = document.getElementById('touch-dock');
+    if (dock instanceof HTMLElement) {
+      const show = coarse || phone;
+      dock.hidden = !show;
+      dock.classList.toggle('visible', show);
+      dock.dataset.open = show ? '1' : '0';
+    }
+    const dprCap = coarse || phone ? 2 : 3;
+    const dpr = Math.min(dprCap, Math.max(1, Math.round(window.devicePixelRatio || 1)));
     const bufferW = logicalW * dpr;
     const bufferH = logicalH * dpr;
     if (canvas.width !== bufferW || canvas.height !== bufferH) {
@@ -398,6 +425,15 @@ function bootstrap(): void {
   };
   applyViewportAndScale();
   window.addEventListener('resize', applyViewportAndScale);
+  window.addEventListener('touchmove', (ev) => {
+    if (ev.touches.length > 1) ev.preventDefault();
+  }, { passive: false });
+  document.addEventListener('gesturestart', (ev) => ev.preventDefault());
+  if ('serviceWorker' in navigator) {
+    const meta = import.meta as { env?: { BASE_URL?: string } };
+    const base = meta.env?.BASE_URL || './';
+    void navigator.serviceWorker.register(`${base}sw.js`).catch(() => {});
+  }
   document.addEventListener('fullscreenchange', () => {
     applyViewportAndScale();
     uiDirty = true;
@@ -1201,8 +1237,19 @@ function bootstrap(): void {
     ev.preventDefault();
   });
 
+  let longPressTimer = 0;
+  let pressOrigin: { x: number; y: number } | null = null;
   canvas.addEventListener('pointerdown', (ev) => {
     const pt = clientToLogical(ev.clientX, ev.clientY);
+    pressOrigin = pt;
+    window.clearTimeout(longPressTimer);
+    longPressTimer = window.setTimeout(() => {
+      guard.pointerInside = true;
+      guard.pointerX = pt.x;
+      guard.pointerY = pt.y;
+      refreshHoverTargets();
+      uiDirty = true;
+    }, 420);
     recordMousePointerMove(guard, pt.x, pt.y, state.playtest.visible, activeLayout.viewport.w, activeLayout.viewport.h);
     const isRight = ev.button === 2;
 
@@ -1975,7 +2022,19 @@ function bootstrap(): void {
     uiDirty = true;
   };
 
-  window.addEventListener('pointerup', (ev) => handlePointerUp(ev.clientX, ev.clientY));
+  const cancelLongPress = (): void => {
+    window.clearTimeout(longPressTimer);
+  };
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!pressOrigin) return;
+    const pt = clientToLogical(ev.clientX, ev.clientY);
+    if (Math.hypot(pt.x - pressOrigin.x, pt.y - pressOrigin.y) > 12) cancelLongPress();
+  });
+  window.addEventListener('pointerup', (ev) => {
+    cancelLongPress();
+    handlePointerUp(ev.clientX, ev.clientY);
+  });
+  window.addEventListener('pointercancel', cancelLongPress);
 
   window.addEventListener('keydown', (ev) => {
     if (ev.key === PLAYTEST_DRAWER_HOTKEY) {
@@ -2445,6 +2504,10 @@ function bootstrap(): void {
       if (!(btn instanceof HTMLButtonElement)) return;
       ev.preventDefault();
       const cmd = btn.dataset.cmd;
+      if (cmd === 'help') {
+        toggleHelpModal();
+        return;
+      }
       if (state.mode === 'title' || state.mode === 'hangar' || state.mode === 'defeat' || state.mode === 'victory') return;
       if (cmd === 'pause') dispatchImmediate({ type: 'toggle_pause' });
       else if (cmd === 'auto') dispatchImmediate({ type: 'toggle_global_autofire' });
@@ -2452,6 +2515,22 @@ function bootstrap(): void {
       else if (cmd === 'seal') dispatchImmediate({ type: 'set_all_doors', open: false, includeAirlocks: true });
       else if (cmd === 'jump') dispatchImmediate({ type: 'open_sector_map' });
       else if (cmd === 'fast') dispatchImmediate({ type: 'set_speed', speed: state.activeSpeed >= 2 ? 1 : 2 });
+      else if (cmd === 'slow') dispatchImmediate({ type: 'set_speed', speed: 1 });
+      else if (cmd === 'vent') dispatchImmediate({ type: 'set_all_doors', open: true, includeAirlocks: true });
+      else if (cmd === 'cloak') dispatchImmediate({ type: 'activate_cloak' });
+      else if (cmd === 'hack') dispatchImmediate({ type: 'set_target_mode', mode: 'hacking' });
+      else if (cmd === 'mind') dispatchImmediate({ type: 'set_target_mode', mode: 'mind_control' });
+      else if (cmd === 'recall') dispatchImmediate({ type: 'recall_battle_stations' });
+      else if (cmd === 'battery') dispatchImmediate({ type: 'activate_battery' });
+      else if (cmd === 'ship') dispatchImmediate({ type: 'open_ship_upgrade' });
+      else if (cmd === 'help') toggleHelpModal();
+      else if (cmd?.startsWith('w')) {
+        const slot = Number(cmd.slice(1)) - 1;
+        if (slot >= 0 && slot < state.player.weapons.length) {
+          dispatchImmediate({ type: 'set_weapon_power', slotIndex: slot, powered: true });
+          dispatchImmediate({ type: 'select_weapon', slotIndex: slot });
+        }
+      }
     });
     applyViewportAndScale();
   }
