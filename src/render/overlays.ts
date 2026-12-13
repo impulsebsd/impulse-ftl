@@ -54,7 +54,7 @@ import {
   type ShipUpgradeTabId,
 } from './hitTest';
 import { drawThrusterFlicker } from './honeyVfx';
-import { drawFlowerOfLife, drawGoldenSpiral, drawMetatron, drawSriYantra, drawVectorWord } from './sacred';
+import { drawFlowerOfLife, drawGoldenSpiral, drawImpulseHull, drawMetatron, drawSriYantra, drawVectorWord } from './sacred';
 import { isHifiPresentation } from '../assets/presentationMode';
 import { paintHifiChrome } from './hifiArt';
 import {
@@ -190,8 +190,7 @@ export function drawTitleScreen(
   // Light veil so the lit planet and nebula stay visible behind the wordmark
   ctx.fillStyle = 'rgba(6, 10, 18, 0.16)';
   ctx.fillRect(0, 0, W, H);
-  drawFlowerOfLife(ctx, W / 2, isWide ? 200 : 168, isWide ? 54 : 40, 'rgba(126, 231, 255, 0.45)', 1.25, t * 0.2);
-  drawMetatron(ctx, W / 2, isWide ? 200 : 168, isWide ? 28 : 20, 'rgba(230, 195, 106, 0.35)', 1);
+  drawMetatron(ctx, W - 78, isWide ? 78 : 64, 14, 'rgba(230, 195, 106, 0.2)', 1);
   drawGoldenSpiral(ctx, 70, H - 40, 3.2, 'rgba(126, 231, 255, 0.55)', 1.2, t * 0.15);
   drawSriYantra(ctx, W - 90, 80, 28, 'rgba(230, 195, 106, 0.4)', 1, -t * 0.25);
 
@@ -236,7 +235,18 @@ export function drawTitleScreen(
     }
     drawThrusterFlicker(ctx, nx, ny, 1, fakeTick, i * 4, 2);
   }
-  if (hasSprite('hull_player_vanguard_a')) {
+  if (isHifiPresentation()) {
+    drawImpulseHull(ctx, {
+      cx: shipX,
+      cy: shipY,
+      halfW: 78,
+      halfH: 32,
+      facing: 1,
+      side: 'player',
+      boss: false,
+      timeSec: t,
+    });
+  } else if (hasSprite('hull_player_vanguard_a')) {
     drawSprite1x(ctx, 'hull_player_vanguard_a', shipX, shipY, { frame: 0 });
   } else {
     ctx.fillStyle = PALETTE.ironMid;

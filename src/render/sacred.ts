@@ -222,7 +222,7 @@ export function drawPlatonicHint(
   ctx.stroke!();
 }
 
-/** Background lattice: a slow flower, a spiral, and a faint yantra. */
+/** Quiet corner ornament. The playfield itself stays a painted vista. */
 export function drawSacredField(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -231,14 +231,9 @@ export function drawSacredField(
   accent: string,
 ): void {
   if (!canTrace(ctx)) return;
-  const rot = timeSec * 0.15;
   ctx.save();
   ctx.globalAlpha = 0.22;
-  drawFlowerOfLife(ctx, width * 0.5, height * 0.46, Math.min(width, height) * 0.11, accent, 1, rot);
-  ctx.globalAlpha = 0.35;
-  drawGoldenSpiral(ctx, width * 0.18, height * 0.72, 4.2, accent, 1.25, -0.6);
-  ctx.globalAlpha = 0.18;
-  drawSriYantra(ctx, width * 0.82, height * 0.28, 36, accent, 1, rot * 0.5);
+  drawGoldenSpiral(ctx, width * 0.08, height * 0.86, 3.2, accent, 1, timeSec * 0.05);
   ctx.restore();
 }
 
@@ -271,51 +266,105 @@ export function drawImpulseHull(ctx: CanvasRenderingContext2D, hull: ImpulseHull
   ctx.translate(cx, cy);
   ctx.scale(facing, 1);
 
-  ctx.beginPath!();
-  ctx.fillStyle = fill;
-  ctx.ellipse!(len * 0.08, 0, len, rad, 0, 0, Math.PI * 2);
-  ctx.fill();
+  const paintBody = (): void => {
+    ctx.beginPath!();
+    ctx.ellipse!(len * 0.06, 0, len, rad, 0, 0, Math.PI * 2);
+    ctx.moveTo!(len * 0.55, -rad * 0.22);
+    ctx.lineTo!(len + 28, 0);
+    ctx.lineTo!(len * 0.55, rad * 0.22);
+    ctx.closePath!();
+  };
+  paintBody();
+  if (typeof ctx.clip === 'function') ctx.clip();
 
-  ctx.beginPath!();
-  ctx.moveTo!(len * 0.72, 0);
-  ctx.lineTo!(len + 18, -rad * 0.18);
-  ctx.lineTo!(len + 34, 0);
-  ctx.lineTo!(len + 18, rad * 0.18);
-  ctx.closePath!();
-  ctx.fill();
-
-  ctx.beginPath!();
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 2;
-  ctx.ellipse!(len * 0.08, 0, len, rad, 0, 0, Math.PI * 2);
-  ctx.moveTo!(len * 0.72, 0);
-  ctx.lineTo!(len + 34, 0);
-  ctx.stroke!();
+  const gradCtx = ctx as CanvasRenderingContext2D & {
+    createLinearGradient?: (x0: number, y0: number, x1: number, y1: number) => CanvasGradient;
+  };
+  if (typeof gradCtx.createLinearGradient === 'function') {
+    const g = gradCtx.createLinearGradient(0, -rad, 0, rad);
+    if (player) {
+      g.addColorStop(0, '#8fd4ee');
+      g.addColorStop(0.18, '#2f6280');
+      g.addColorStop(0.55, '#163044');
+      g.addColorStop(1, '#070f18');
+    } else {
+      g.addColorStop(0, '#f0a090');
+      g.addColorStop(0.2, '#7a3030');
+      g.addColorStop(0.55, '#3a1418');
+      g.addColorStop(1, '#14080c');
+    }
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = fill;
+  }
+  ctx.fillRect(-len - 8, -rad - 8, len * 2 + 48, rad * 2 + 16);
 
   ctx.strokeStyle = inlay;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 1;
+  for (let i = -1; i <= 1; i += 1) {
+    ctx.beginPath!();
+    ctx.moveTo!(-len * 0.72, i * rad * 0.38);
+    ctx.lineTo!(len * 0.42, i * rad * 0.28);
+    ctx.stroke!();
+  }
+  ctx.globalAlpha = 0.22;
+  const rose = Math.max(7, rad * 0.16);
+  for (let i = 0; i < 6; i += 1) {
+    const a0 = timeSec * (player ? 0.25 : -0.2) + (i * Math.PI) / 3;
+    ctx.beginPath!();
+    ctx.arc!(len * 0.02, 0, rose, a0, a0 + 0.55);
+    ctx.stroke!();
+  }
+  if (typeof ctx.ellipse === 'function') {
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = player ? 'rgba(220, 248, 255, 0.55)' : 'rgba(255, 220, 200, 0.4)';
+    ctx.beginPath!();
+    ctx.ellipse!(len * 0.15, -rad * 0.62, len * 0.42, rad * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill!();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(facing, 1);
+  const glow = ctx as CanvasRenderingContext2D & { shadowBlur?: number; shadowColor?: string };
+  glow.shadowColor = edge;
+  glow.shadowBlur = 16;
+  ctx.beginPath!();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2.25;
+  ctx.ellipse!(len * 0.06, 0, len, rad, 0, 0, Math.PI * 2);
+  ctx.stroke!();
+  ctx.globalAlpha = 0.85;
   ctx.lineWidth = 1;
   ctx.beginPath!();
-  ctx.ellipse!(len * 0.02, 0, len * 0.72, rad * 0.62, 0, 0, Math.PI * 2);
+  ctx.ellipse!(len * 0.06, -rad * 0.15, len * 0.86, rad * 0.62, 0, Math.PI * 1.05, Math.PI * 1.95);
   ctx.stroke!();
-
-  const spin = timeSec * (player ? 0.6 : -0.45);
-  ctx.globalAlpha = 0.85;
-  drawSeedOfLife(ctx, len * 0.05, 0, Math.max(10, rad * 0.38), inlay, 1, spin);
-  ctx.fillStyle = player ? '#bff6ff' : '#ffb08a';
-  ctx.beginPath!();
-  ctx.arc!(-len * 0.82, -rad * 0.42, 5, 0, Math.PI * 2);
-  ctx.arc!(-len * 0.82, rad * 0.42, 5, 0, Math.PI * 2);
-  ctx.fill!();
-  drawVesica(ctx, -len * 0.35, 0, rad * 0.55, edge, 1, Math.PI / 2);
-  if (boss) {
-    drawSriYantra(ctx, len * 0.15, 0, rad * 0.7, '#ffd0a4', 1, spin);
-  } else if (!player) {
-    drawPlatonicHint(ctx, len * 0.2, 0, rad * 0.45, inlay, 1, spin);
-  }
+  const nacelle = (ny: number): void => {
+    glow.shadowBlur = 18;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = player ? '#163044' : '#3a1418';
+    ctx.beginPath!();
+    ctx.ellipse!(-len * 0.78, ny, 16, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill!();
+    glow.shadowBlur = 22;
+    ctx.fillStyle = player ? '#d8fbff' : '#ffd0b0';
+    ctx.beginPath!();
+    ctx.ellipse!(-len * 0.98, ny, 7, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill!();
+    ctx.fillStyle = '#fffef8';
+    ctx.beginPath!();
+    ctx.ellipse!(-len * 1.02, ny, 3, 1.6, 0, 0, Math.PI * 2);
+    ctx.fill!();
+  };
+  nacelle(-rad * 0.42);
+  nacelle(rad * 0.42);
+  glow.shadowBlur = 0;
   ctx.restore();
 }
 
-/** Shield bubble as a rotating flower lattice inside the shield ellipse. */
+/** Shield as one luminous lattice clipped to the bubble, plus a bright rim. */
 export function drawGeometricShield(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -326,17 +375,69 @@ export function drawGeometricShield(
   timeSec: number,
   bubbles: number,
 ): void {
-  if (!canTrace(ctx) || bubbles <= 0) return;
+  if (!canTrace(ctx) || bubbles <= 0 || typeof ctx.ellipse !== 'function' || typeof ctx.fill !== 'function') return;
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(1, ry / Math.max(1, rx));
-  ctx.globalAlpha = 0.55;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
+  const glow = ctx as CanvasRenderingContext2D & {
+    shadowBlur?: number;
+    shadowColor?: string;
+    createRadialGradient?: (x0: number, y0: number, r0: number, x1: number, y1: number, r1: number) => CanvasGradient;
+    clip?: () => void;
+  };
   ctx.beginPath!();
-  ctx.arc!(0, 0, rx, 0, Math.PI * 2);
+  ctx.ellipse!(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  if (typeof glow.createRadialGradient === 'function') {
+    const g = glow.createRadialGradient(cx, cy, rx * 0.15, cx, cy, rx);
+    g.addColorStop(0, 'rgba(255,255,255,0.05)');
+    g.addColorStop(0.55, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = g;
+  } else {
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = color;
+  }
+  ctx.fill!();
+  if (typeof glow.clip === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function') {
+    ctx.save();
+    ctx.beginPath!();
+    ctx.ellipse!(cx, cy, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+    glow.clip();
+    ctx.translate(cx, cy);
+    ctx.rotate(timeSec * 0.08);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.38;
+    ctx.lineWidth = 1;
+    const step = Math.max(22, rx / 3.4);
+    const reach = rx * 1.35;
+    for (const ang of [0, Math.PI / 3, (Math.PI * 2) / 3]) {
+      ctx.save();
+      ctx.rotate(ang);
+      for (let i = -3; i <= 3; i += 1) {
+        ctx.beginPath!();
+        ctx.moveTo!(-reach, i * step);
+        ctx.lineTo!(reach, i * step);
+        ctx.stroke!();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  glow.shadowColor = color;
+  glow.shadowBlur = 14;
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath!();
+  ctx.ellipse!(cx, cy, rx, ry, 0, 0, Math.PI * 2);
   ctx.stroke!();
-  drawFlowerOfLife(ctx, 0, 0, rx / 3.1, color, 1, timeSec * 0.8);
+  ctx.globalAlpha = 0.4;
+  ctx.lineWidth = 1;
+  for (let layer = 1; layer < bubbles; layer += 1) {
+    ctx.beginPath!();
+    ctx.ellipse!(cx, cy, Math.max(8, rx - layer * 8), Math.max(6, ry - layer * 6), 0, 0, Math.PI * 2);
+    ctx.stroke!();
+  }
+  glow.shadowBlur = 0;
   ctx.restore();
 }
 
@@ -350,7 +451,16 @@ export function drawGeometricBolt(
   radius = 7,
 ): void {
   if (!canTrace(ctx)) return;
-  drawSeedOfLife(ctx, x, y, radius, color, 1.25, timeSec * 4);
+  ctx.save();
+  const glow = ctx as CanvasRenderingContext2D & { shadowBlur?: number; shadowColor?: string };
+  glow.shadowColor = color;
+  glow.shadowBlur = 6;
+  ctx.fillStyle = color;
+  ctx.beginPath!();
+  ctx.arc!(x, y, Math.max(2, radius * (0.42 + Math.sin(timeSec * 8) * 0.04)), 0, Math.PI * 2);
+  ctx.fill!();
+  glow.shadowBlur = 0;
+  ctx.restore();
 }
 
 /** Impact: an expanding flower. */
@@ -364,9 +474,15 @@ export function drawGeometricBurst(
 ): void {
   if (!canTrace(ctx)) return;
   ctx.save();
-  ctx.globalAlpha = Math.max(0.15, 1 - radius / 48);
-  drawFlowerOfLife(ctx, x, y, Math.max(4, radius * 0.45), color, 1.5, timeSec);
-  drawSriYantra(ctx, x, y, radius * 0.7, color, 1, -timeSec * 2);
+  ctx.globalAlpha = Math.max(0.2, 1 - radius / 40);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath!();
+  ctx.arc!(x, y, Math.max(3, radius * 0.55), 0, Math.PI * 2);
+  ctx.stroke!();
+  ctx.beginPath!();
+  ctx.arc!(x, y, Math.max(5, radius), timeSec, timeSec + Math.PI * 1.2);
+  ctx.stroke!();
   ctx.restore();
 }
 

@@ -132,7 +132,7 @@ import {
 import { drawHoverTooltip, type HoverTooltipSpec } from './tooltips';
 import { drawGeometricBurst, drawGeometricBolt, drawGeometricNode, drawGeometricShield, drawImpulseHull, drawSacredField } from './sacred';
 import { isHifiPresentation } from '../assets/presentationMode';
-import { paintHifiChrome } from './hifiArt';
+import { paintHifiChrome, paintSystemInterior } from './hifiArt';
 import { drawHullRim, drawRichSpaceVista, drawRoomDamage, paintGlow } from './vista';
 import {
   drawActiveBeamHoney,
@@ -1274,6 +1274,23 @@ function drawShieldLayers(
 
   if (ship.shieldBubbles <= 0) return;
 
+  if (isHifiPresentation()) {
+    if (ship.overshieldHp > 0) {
+      drawGeometricShield(ctx, cx, cy, rx + 8, ry + 7, '#b6ff9a', tick / 60, 1);
+    }
+    drawGeometricShield(
+      ctx,
+      cx,
+      cy,
+      rx,
+      ry,
+      ship.side === 'player' ? '#7ee7ff' : '#ff8a70',
+      tick / 60,
+      ship.shieldBubbles,
+    );
+    return;
+  }
+
   for (let layer = 0; layer < ship.shieldBubbles; layer += 1) {
     const lrx = rx - layer * 3;
     const lry = ry - layer * 3;
@@ -1812,10 +1829,29 @@ function drawShip(
       drawPixelText(ctx, secTag, rxPx + 4, ryPx + 4, '#7be0ff', false);
     }
 
-    // Layer 4B: Bulkhead 4-bit autotile walls
-    for (let gy = 0; gy < room.rows; gy += 1) {
-      for (let gx = 0; gx < room.cols; gx += 1) {
-        drawWallAutotile(ctx, rxPx + gx * tile, ryPx + gy * tile, gx, gy, room.cols, room.rows);
+    // Layer 4B: Bulkhead frame. High-res rooms paint a real interior instead of a repeated wall tile.
+    if (isHifiPresentation()) {
+      const rw = room.cols * tile;
+      const rh = room.rows * tile;
+      ctx.fillStyle = '#0a121c';
+      ctx.fillRect(rxPx, ryPx, rw, 3);
+      ctx.fillRect(rxPx, ryPx + rh - 3, rw, 3);
+      ctx.fillRect(rxPx, ryPx, 3, rh);
+      ctx.fillRect(rxPx + rw - 3, ryPx, 3, rh);
+      ctx.fillStyle = 'rgba(186, 220, 240, 0.4)';
+      ctx.fillRect(rxPx, ryPx, rw, 1);
+      ctx.fillRect(rxPx, ryPx, 1, rh);
+      paintSystemInterior(ctx, rxPx, ryPx, rw, rh, room.systemId);
+      if (o2 < 65) {
+        const pinkAlpha = o2 < 5 ? 0.34 : o2 < 25 ? 0.24 : ((65 - o2) / 40) * 0.16;
+        ctx.fillStyle = `rgba(201, 73, 87, ${pinkAlpha.toFixed(2)})`;
+        ctx.fillRect(rxPx + 4, ryPx + 4, rw - 8, rh - 8);
+      }
+    } else {
+      for (let gy = 0; gy < room.rows; gy += 1) {
+        for (let gx = 0; gx < room.cols; gx += 1) {
+          drawWallAutotile(ctx, rxPx + gx * tile, ryPx + gy * tile, gx, gy, room.cols, room.rows);
+        }
       }
     }
 
@@ -5565,9 +5601,10 @@ export function renderGameFrame(
     H,
     state.mode === 'title' || state.mode === 'hangar' ? undefined : hudLayout.combatField,
   );
-  const fieldAccent =
-    state.sectorIndex >= 6 ? '#e7c56a' : state.hazard === 'nebula' || state.hazard === 'ion_storm' ? '#c9a6ff' : '#7ee7ff';
-  drawSacredField(ctx, W, H, visualTimeSec, fieldAccent);
+  if (state.mode === 'title' || state.mode === 'hangar') {
+    const fieldAccent = state.sectorIndex >= 6 ? '#e7c56a' : '#7ee7ff';
+    drawSacredField(ctx, W, H, visualTimeSec, fieldAccent);
+  }
   drawSpaceParallaxAndHazardRim(ctx, animTick, state.hazard, state.sectorIndex, state.hazardWarningRatio, state.mode, hudLayout);
 
   const drawSettingsIfOpen = (pausedNotice: boolean): void => {
@@ -5752,7 +5789,7 @@ export function renderGameFrame(
       enemy.overshieldHp > 0 ? PALETTE.overshieldLime : PALETTE.shieldCyan,
       false,
     );
-    drawMonitorFrame(ctx, paneLayout.enemyPane, 'rgba(10, 14, 24, 0.42)');
+    drawMonitorFrame(ctx, paneLayout.enemyPane, isHifiPresentation() ? 'rgba(10, 14, 24, 0.14)' : 'rgba(10, 14, 24, 0.42)');
     if (isBoss && bossPhase === 3 && state.flagship.maxOvershieldHp > 0) {
       const maxSs = state.flagship.maxOvershieldHp;
       const barY = paneLayout.enemyPane.y + 4;
