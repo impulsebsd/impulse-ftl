@@ -5,7 +5,7 @@
 import type { DifficultyId } from '../contracts';
 import type { SimState } from '../sim';
 
-export const RUN_SAVE_KEY = 'impulse_ftl_run_v1';
+export const RUN_SAVE_KEY = 'impulse_voyage_run_v1';
 export const RUN_SAVE_VERSION = 1;
 
 const VOYAGE_MODES = new Set(['combat', 'event', 'store', 'sector_map', 'sector_tree', 'ship_upgrade']);
