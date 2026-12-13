@@ -54,12 +54,10 @@ import {
   type ShipUpgradeTabId,
 } from './hitTest';
 import { drawThrusterFlicker } from './honeyVfx';
+import { drawFlowerOfLife, drawGoldenSpiral, drawMetatron, drawSriYantra, drawVectorWord } from './sacred';
 import {
-  PIXEL_FONT_HEIGHT,
-  PIXEL_FONT_TRACKING,
   drawPixelText,
   drawPixelTextOutlined,
-  getPixelGlyph,
   measurePixelText,
   truncatePixelText,
   wrapPixelText,
@@ -160,61 +158,6 @@ function drawCentered(ctx: CanvasRenderingContext2D, text: string, rect: PixelRe
   drawPixelText(ctx, text, tx, ty, color, shadow);
 }
 
-function drawScaledWordmark(ctx: CanvasRenderingContext2D, text: string, centerX: number, topY: number, scale: number): void {
-  const upper = text.toUpperCase();
-  const baseW = measurePixelText(upper);
-  const totalW = baseW * scale;
-  const startX = Math.floor(centerX - totalW / 2);
-
-  // Thick integer pixel ink outline + hard offset drop shadow
-  ctx.fillStyle = PALETTE.ink;
-  let cursor = startX;
-  for (let i = 0; i < upper.length; i += 1) {
-    const glyph = getPixelGlyph(upper.charAt(i));
-    if (!glyph) continue;
-    const topBit = 1 << (glyph.width - 1);
-    for (let r = 0; r < PIXEL_FONT_HEIGHT; r += 1) {
-      const mask = glyph.rows[r] ?? 0;
-      for (let c = 0; c < glyph.width; c += 1) {
-        if ((mask & (topBit >> c)) === 0) continue;
-        const px = cursor + c * scale;
-        const py = topY + r * scale;
-        ctx.fillRect(px - 2, py - 2, scale + 4, scale + 4);
-        ctx.fillRect(px + 2, py + 4, scale, scale);
-      }
-    }
-    cursor += (glyph.width + PIXEL_FONT_TRACKING) * scale;
-  }
-
-  // Two-tone stepped metallic/ice pixel shading per glyph row
-  const rowColors = ['#eef6ff', '#cfe4f7', '#9cc4e4', '#6f9ec4', '#507aa1'] as const;
-  cursor = startX;
-  for (let i = 0; i < upper.length; i += 1) {
-    const glyph = getPixelGlyph(upper.charAt(i));
-    if (!glyph) continue;
-    const topBit = 1 << (glyph.width - 1);
-    const spaceAt = upper.indexOf(' ');
-  const isAccentWord = spaceAt >= 0 && i > spaceAt;
-    for (let r = 0; r < PIXEL_FONT_HEIGHT; r += 1) {
-      const mask = glyph.rows[r] ?? 0;
-      const baseCol = isAccentWord && r <= 1 ? '#8be6ff' : isAccentWord && r === 2 ? PALETTE.shieldCyan : rowColors[r]!;
-      ctx.fillStyle = baseCol;
-      for (let c = 0; c < glyph.width; c += 1) {
-        if ((mask & (topBit >> c)) === 0) continue;
-        const px = cursor + c * scale;
-        const py = topY + r * scale;
-        ctx.fillRect(px, py, scale, scale);
-        if (r === 0) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(px, py, scale, 1);
-          ctx.fillStyle = baseCol;
-        }
-      }
-    }
-    cursor += (glyph.width + PIXEL_FONT_TRACKING) * scale;
-  }
-}
-
 /** 1. Serene deep-space Title Screen with slow parallax stars & drifting Vanguard Cruiser. */
 export function drawTitleScreen(
   ctx: CanvasRenderingContext2D,
@@ -237,6 +180,10 @@ export function drawTitleScreen(
   // Light veil so the lit planet and nebula stay visible behind the wordmark
   ctx.fillStyle = 'rgba(6, 10, 18, 0.16)';
   ctx.fillRect(0, 0, W, H);
+  drawFlowerOfLife(ctx, W / 2, isWide ? 200 : 168, isWide ? 54 : 40, 'rgba(126, 231, 255, 0.45)', 1.25, t * 0.2);
+  drawMetatron(ctx, W / 2, isWide ? 200 : 168, isWide ? 28 : 20, 'rgba(230, 195, 106, 0.35)', 1);
+  drawGoldenSpiral(ctx, 70, H - 40, 3.2, 'rgba(126, 231, 255, 0.55)', 1.2, t * 0.15);
+  drawSriYantra(ctx, W - 90, 80, 28, 'rgba(230, 195, 106, 0.4)', 1, -t * 0.25);
 
   // Three slow integer-stepped parallax star layers drifting serenely leftward
   const layers = [
@@ -313,14 +260,14 @@ export function drawTitleScreen(
   // Crisp integer bitmap wordmark & mission tagline anchored clearly above the hull span
   const eyebrow = 'DEEP RELAY COMMAND';
   drawPixelTextOutlined(ctx, eyebrow, Math.floor((W - measurePixelText(eyebrow)) / 2), isWide ? 14 : 10, PALETTE.textBlueOption);
-  drawScaledWordmark(ctx, 'IMPULSE FTL', W / 2, isWide ? 26 : 20, isWide ? 5 : 4);
+  drawVectorWord(ctx, 'IMPULSE FTL', W / 2, isWide ? 22 : 16, isWide ? 40 : 28, '#e7f6ff', '#49e7ff');
   const sub = 'EIGHT SECTORS TO THE CITADEL';
-  drawPixelTextOutlined(ctx, sub, Math.floor((W - measurePixelText(sub)) / 2), isWide ? 60 : 48, PALETTE.textPrimary);
+  drawPixelTextOutlined(ctx, sub, Math.floor((W - measurePixelText(sub)) / 2), isWide ? 72 : 54, PALETTE.textPrimary);
 
   // Subtle decorative divider strip beneath title (clean deep-space gap above upper nacelle)
   const divW = isWide ? 264 : 216;
   const divX = Math.floor((W - divW) / 2);
-  const divY = isWide ? 70 : 57;
+  const divY = isWide ? 84 : 66;
   ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(divX, divY, divW, 3);
   ctx.fillStyle = PALETTE.shieldCyan;
@@ -1334,6 +1281,8 @@ export function drawWarpStreaksOverlay(
   const intensity = tr.warpStreakIntensity;
   const count = Math.round(28 + intensity * 64);
   const t = tr.visualTimeSec;
+  drawMetatron(ctx, W / 2, H / 2, 22 + intensity * 30, 'rgba(126, 231, 255, 0.55)', 1.25);
+  drawFlowerOfLife(ctx, W / 2, H / 2, 18 + intensity * 16, 'rgba(230, 195, 106, 0.4)', 1, t);
 
   for (let i = 0; i < count; i += 1) {
     const h1 = hashU32(4111 + i * 73);

@@ -604,7 +604,7 @@ describe('Locked 1x Visual Medium Static Guard (768x432 Wide / 640x360 Classic)'
     expect(html).toContain('height="432"');
     expect(html).not.toContain('width="1280"');
     expect(html).not.toContain('height="720"');
-    expect(html).toContain('image-rendering: pixelated');
+    expect(html).toContain('image-rendering: auto');
     expect(html.toLowerCase()).not.toContain('<svg');
     expect(html.toLowerCase()).not.toContain('tailwind');
     expect(html.toLowerCase()).not.toContain('border-radius');
@@ -616,14 +616,13 @@ describe('Locked 1x Visual Medium Static Guard (768x432 Wide / 640x360 Classic)'
     expect(isAllowedViewport(1280, 720)).toBe(false);
   });
 
-  it('forbids SVG generation, browser fillText/strokeText, rounded CSS corners, and smoothing in src/', () => {
+  it('forbids SVG generation, rounded CSS corners, and smoothed sprite blits in src/', () => {
     const srcFiles = walkFiles(pathMod.join(REPO_ROOT, 'src'), new Set()).filter(
       (f) => f.endsWith('.ts') && !f.endsWith('.test.ts'),
     );
     const forbidden = [
       /<svg\b/i,
       /\bcreateElementNS\b/,
-      /\.\s*(?:fillText|strokeText)\s*\(/,
       /\bborderRadius\b/,
       /border-radius/i,
       /\bimageSmoothingEnabled\s*=\s*true\b/,

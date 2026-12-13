@@ -367,11 +367,15 @@ function bootstrap(): void {
     activeLayout = getHudLayoutForPreset(videoSettings.viewportPreset);
     const logicalW = activeLayout.viewport.w;
     const logicalH = activeLayout.viewport.h;
-    if (canvas.width !== logicalW || canvas.height !== logicalH) {
-      canvas.width = logicalW;
-      canvas.height = logicalH;
-      ctx.imageSmoothingEnabled = DISPLAY_CONTRACT.imageSmoothingEnabled;
+    const dpr = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+    const bufferW = logicalW * dpr;
+    const bufferH = logicalH * dpr;
+    if (canvas.width !== bufferW || canvas.height !== bufferH) {
+      canvas.width = bufferW;
+      canvas.height = bufferH;
     }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = DISPLAY_CONTRACT.imageSmoothingEnabled;
     const view = layoutViewport();
     if (videoSettings.scaleMode === 'integer') {
       const intScale = computeIntegerScale(view.w, view.h, logicalW, logicalH);
