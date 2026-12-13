@@ -68,7 +68,16 @@ export const AUGMENT_CATALOG: readonly AugmentSpec[] = [
     scrapCost: 55,
     summary: 'ABLATIVE INNER-HULL BRACING',
   },
+  {
+    id: 'impulse_coil',
+    displayName: 'Impulse Coil',
+    shortCode: 'IMP',
+    scrapCost: 60,
+    summary: 'WEAPON CHARGE RUNS 18% FASTER',
+  },
 ];
+
+export const IMPULSE_COIL_ID = 'impulse_coil' as const;
 
 const AUGMENT_BY_ID: ReadonlyMap<string, AugmentSpec> = new Map(
   AUGMENT_CATALOG.map((a) => [a.id, a]),
@@ -983,6 +992,142 @@ export const EVENT_CATALOG: readonly EventNodeSpec[] = [
         outcome: {
           resultText: 'A BASALT SPECIALIST BOARDS WHILE TECHS PATCH YOUR SUPERSTRUCTURE.',
           reward: { scrapTier: 'high', hullDelta: 6, fuelDelta: 2, grantCrewSpecies: 'basalt' },
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'friendly_impulse_relay',
+    category: 'friendly',
+    title: 'RELAY // DRIFTING CHARGE BUOY',
+    body: [
+      'A CONCORD BUOY STILL HOLDS A CHARGE IN ITS RING.',
+      'THE CREW CAN SIPHON IT OR LEAVE THE LANE CLEAR.',
+    ],
+    hasShipContact: false,
+    choices: [
+      {
+        id: 'siphon_coil',
+        label: 'SIPHON THE RING INTO THE WEAPON BUS.',
+        outcome: {
+          resultText: 'THE BUS SINGS. YOU HAUL SCRAP AND A SPARE COIL.',
+          reward: { scrapTier: 'medium', grantAugmentId: 'impulse_coil' },
+        },
+      },
+      {
+        id: 'leave_buoy',
+        label: 'MARK THE BUOY AND KEEP YOUR COURSE.',
+        outcome: {
+          resultText: 'YOU LOG THE FREQUENCY AND PICK UP A LOOSE FUEL POD.',
+          reward: { fuelDelta: 2, scrapTier: 'low' },
+        },
+      },
+    ],
+  },
+  {
+    id: 'hostile_lance_picket',
+    category: 'hostile',
+    title: 'LANCE PICKET',
+    body: [
+      'A NARROW GUNSHIP SITS ACROSS THE BEACON, LANCE ALREADY HOT.',
+      'ITS FIRST VOLLEY WILL FAVOR WHOEVER MOVES FIRST.',
+    ],
+    hasShipContact: true,
+    choices: [
+      {
+        id: 'ion_lance',
+        label: 'DUMP AN ION BURST INTO THE LANCE COIL.',
+        requirement: { kind: 'weapon_tag', tag: 'ion' },
+        outcome: {
+          resultText: 'THE LANCE STUTTERS. THEY ENTER THE FIGHT WITH SHIELDS DOWN.',
+          combat: { hullId: 'corsair_lance', enemyStartShieldPenalty: true },
+        },
+      },
+      {
+        id: 'fight_lance',
+        label: 'ROLL IN AND ANSWER THE LANCE.',
+        outcome: {
+          resultText: 'BATTLE STATIONS. THE PICKET COMMITS.',
+          combat: { hullId: 'corsair_lance' },
+        },
+      },
+    ],
+  },
+  {
+    id: 'nebula_silent_choir',
+    category: 'nebula',
+    title: 'NEBULA // SILENT CHOIR',
+    body: [
+      'ION STATIC ARRANGES ITSELF INTO A CHOIR OF DEAD TRANSPONDERS.',
+      'SOMETHING IN THE CLOUD STILL ANSWERS A HAIL.',
+    ],
+    hasShipContact: false,
+    choices: [
+      {
+        id: 'sensors_choir',
+        label: 'FILTER THE CHOIR WITH SENSORS AND PULL A CACHE.',
+        requirement: { kind: 'system_level', systemId: 'sensors', minLevel: 2 },
+        outcome: {
+          resultText: 'A BURIED POD ANSWERS. SCRAP, PARTS, AND A CLEAR HEADING.',
+          reward: { scrapTier: 'high', dronePartsDelta: 2, fuelDelta: 1 },
+        },
+      },
+      {
+        id: 'ignore_choir',
+        label: 'CUT ENGINES TO DRIFT AND LISTEN ONCE.',
+        outcome: {
+          resultText: 'YOU HEAR A ROUTE. THE CLOUD GIVES UP A LITTLE FUEL.',
+          reward: { fuelDelta: 1, scrapTier: 'low' },
+        },
+      },
+    ],
+  },
+  {
+    id: 'distress_pod_drift',
+    category: 'distress',
+    title: 'DISTRESS // COLD POD',
+    body: [
+      'A LIFE POD TUMBLES WITH ITS BEACON STILL BLINKING.',
+      'THE HULL IS COLD. THE OCCUPANT MAY NOT BE.',
+    ],
+    hasShipContact: false,
+    choices: [
+      {
+        id: 'medbay_pod',
+        label: 'BRING THE POD ABOARD AND REVIVE IN THE MEDBAY.',
+        requirement: { kind: 'system_level', systemId: 'medbay', minLevel: 1 },
+        outcome: {
+          resultText: 'A TERRAN PILOT WAKES AND ASKS TO STAY.',
+          reward: { grantCrewSpecies: 'terran', scrapTier: 'low' },
+        },
+      },
+      {
+        id: 'salvage_pod',
+        label: 'STRIP THE POD AND LEAVE THE BODY.',
+        outcome: {
+          resultText: 'YOU TAKE THE SEALS AND A FUEL CELL. IT SITS POORLY.',
+          reward: { scrapTier: 'medium', fuelDelta: 1, hullDelta: -1 },
+        },
+      },
+    ],
+  },
+  {
+    id: 'quest_coil_cache',
+    category: 'quest',
+    title: 'QUEST // COIL CACHE',
+    body: [
+      'THE MARKED LOCKER IS STILL SEALED UNDER DRIFT ICE.',
+      'A LANCE EMITTER HUMS INSIDE THE CRATE.',
+    ],
+    hasShipContact: false,
+    choices: [
+      {
+        id: 'claim_lance',
+        label: 'BREAK THE SEAL AND TAKE THE LANCE.',
+        outcome: {
+          resultText: 'THE IMPULSE LANCE CLAMPS INTO A FREE HARDPOINT.',
+          reward: { scrapTier: 'medium', grantWeaponId: 'impulse_lance', fuelDelta: 1 },
         },
       },
     ],

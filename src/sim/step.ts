@@ -83,6 +83,7 @@ import {
 } from './pathfinding';
 import {
   BLUE_OPTION_SHOWCASE_EVENT_ID,
+  IMPULSE_COIL_ID,
   LONG_RANGE_SCANNER_ID,
   SECTOR_8_EXIT_HOOK_EVENT_ID,
   buildBlueOptionSubject,
@@ -4067,7 +4068,17 @@ function spawnBattle(
   const player = repositionShipForMode(base.player, false);
   const enemyBp = getHullBlueprint(hullId);
   const rawEnemy = buildShipFromBlueprint('enemy', enemyBp, false);
-  const hullScale = Math.min(8, sectorIndex * 2);
+  const sectorHull = Math.min(12, sectorIndex * 2);
+  const diffHull = state.difficulty === 'veteran' ? 4 : state.difficulty === 'recruit' ? -2 : 0;
+  const hullScale = Math.max(0, Math.min(16, sectorHull + diffHull));
+  const shieldDelta =
+    opts?.enemyStartShieldPenalty
+      ? 0
+      : state.difficulty === 'veteran' && sectorIndex >= 3
+        ? 1
+        : state.difficulty === 'recruit' && sectorIndex <= 1
+          ? -1
+          : 0;
   const maxHull = rawEnemy.maxHull + hullScale;
   const startHull = Math.max(2, maxHull - (opts?.enemyStartHullPenalty ?? 0));
   const enemy: ShipRenderSnapshot = reconcileShipDerived(
@@ -4075,7 +4086,9 @@ function spawnBattle(
       ...rawEnemy,
       hull: startHull,
       maxHull,
-      shieldBubbles: opts?.enemyStartShieldPenalty ? 0 : rawEnemy.shieldBubbles,
+      shieldBubbles: opts?.enemyStartShieldPenalty
+        ? 0
+        : Math.max(0, rawEnemy.shieldBubbles + shieldDelta),
     },
     hazard,
     false,
@@ -5013,6 +5026,10 @@ function applySingleCommand(state: SimState, cmd: Wave1Command, events: SimEvent
   switch (cmd.type) {
     case 'select_hangar_ship':
       return switchPlayerShip(state, cmd.shipId, true);
+    case 'set_difficulty': {
+      if (state.mode !== 'hangar' && state.mode !== 'title') return state;
+      return { ...state, difficulty: cmd.difficulty };
+    }
     case 'launch_hangar_ship': {
       const launched = createInitialSimState(state.rng.seed, state.difficulty, state.hangarShipId, 'combat', true);
       return setBanner(launched, 'SECTOR 1 BEACON 0 - SYSTEMS NOMINAL. JUMP [J] WHEN READY.', 4.5);
@@ -7760,9 +7777,10 @@ function tickWeaponsAndLaunch(
     if (slotHacked) {
       return { ...w, chargeSec: Math.max(0, w.chargeSec - DT), recoilFrame };
     }
+    const coil = side === 'player' && state.installedAugmentIds.includes(IMPULSE_COIL_ID) ? 1.18 : 1;
     const nextCharge = pauseChargeForCloak
       ? w.chargeSec
-      : Math.min(w.effectiveCooldownSec, w.chargeSec + DT);
+      : Math.min(w.effectiveCooldownSec, w.chargeSec + DT * coil);
     return { ...w, chargeSec: nextCharge, recoilFrame };
   });
 

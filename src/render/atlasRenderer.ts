@@ -130,6 +130,7 @@ import {
   drawWarpStreaksOverlay,
 } from './overlays';
 import { drawHoverTooltip, type HoverTooltipSpec } from './tooltips';
+import { drawHullRim, drawRichSpaceVista, drawRoomDamage, paintGlow } from './vista';
 import {
   drawActiveBeamHoney,
   drawBossSurgeTelegraphBars,
@@ -182,6 +183,7 @@ export interface RenderUiOverlayState {
   readonly scaleLabel?: string;
   readonly isFullscreen?: boolean;
   readonly fullscreenSupported?: boolean;
+  readonly continueLabel?: string | null;
 }
 
 export interface InterpolatedPointSample {
@@ -1289,6 +1291,19 @@ function drawShieldLayers(
       }
     }
 
+    if (isOuter) {
+      const glow = ship.side === 'player' ? 'rgba(90, 220, 255, 0.95)' : 'rgba(255, 90, 70, 0.9)';
+      paintGlow(ctx, glow, 14, () => {
+        ctx.fillStyle = glow;
+        for (let a = 0; a < maxAngle; a += 40) {
+          const rad = (a * Math.PI) / 180;
+          const px = Math.round(cx + Math.cos(rad) * lrx);
+          const py = Math.round(cy + Math.sin(rad) * lry);
+          ctx.fillRect(px - 1, py - 1, 3, 3);
+        }
+      });
+    }
+
     ctx.fillStyle = isOuter ? (pulse ? '#7ae0ff' : PALETTE.shieldCyan) : '#3da8d4';
     for (let a = 0; a < maxAngle; a += 1) {
       const rad = (a * Math.PI) / 180;
@@ -1441,6 +1456,8 @@ function drawShip(
     }
   }
 
+  drawHullRim(ctx, hullCx, hullCy, Math.floor(deckW / 2) + 6, Math.floor(deckH / 2) + 4, ship.side);
+
   // Clean recessed bulkhead collar right behind every active room deck tile so notches frame tightly
   const collarOuter = PALETTE.ink;
   const collarTrim = ship.side === 'player' ? '#252d38' : '#2e181b';
@@ -1511,7 +1528,22 @@ function drawShip(
                   : (gx + gy) % 2;
           drawSprite1x(ctx, 'tile_deck_floor', tx, ty, { frame: floorFrame, useAnchor: false });
         }
+        const hullRatio = ship.maxHull > 0 ? ship.hull / ship.maxHull : 1;
+        if (hullRatio < 0.6 && (room.id + gx + gy) % 3 === 0) {
+          drawRoomDamage(ctx, tx, ty, tile, tile, 1 - hullRatio, room.id * 31 + gx * 3 + gy);
+        }
       }
+    }
+    if (sys && sys.damage > 0) {
+      drawRoomDamage(
+        ctx,
+        rxPx,
+        ryPx,
+        room.cols * tile,
+        room.rows * tile,
+        sys.damage / Math.max(1, sys.level),
+        room.id * 17 + ship.side.length,
+      );
     }
 
     // 2x2 Medbay nanite emitter inlay
@@ -4391,7 +4423,7 @@ function drawSectorMapModal(ctx: CanvasRenderingContext2D, state: SimState, ui: 
     }
     ctx.fillStyle = PALETTE.ink;
     ctx.fillRect(nx - r - 1, ny - r - 1, (r + 1) * 2 + 1, (r + 1) * 2 + 1);
-    ctx.fillStyle = isCurrent
+    const nodeFill = isCurrent
       ? PALETTE.reactorGreen
       : node.overtaken
         ? PALETTE.damageRed
@@ -4410,7 +4442,12 @@ function drawSectorMapModal(ctx: CanvasRenderingContext2D, state: SimState, ui: 
                     : isReachable
                       ? PALETTE.textPrimary
                       : PALETTE.ironLight;
-    ctx.fillRect(nx - r, ny - r, r * 2 + 1, r * 2 + 1);
+    const paintNode = (): void => {
+      ctx.fillStyle = nodeFill;
+      ctx.fillRect(nx - r, ny - r, r * 2 + 1, r * 2 + 1);
+    };
+    if (isCurrent || node.isExit) paintGlow(ctx, nodeFill, 8, paintNode);
+    else paintNode();
 
     if (node.hasStore) {
       drawPixelText(ctx, 'STORE', nx - Math.floor(measurePixelText('STORE') / 2), ny - 13, PALETTE.shieldCyan);
@@ -5085,11 +5122,24 @@ function drawHangarScreen(ctx: CanvasRenderingContext2D, state: SimState, ui: Re
   });
   drawPixelText(ctx, 'NEXT [D] >', layout.nextButton.x + 16, layout.nextButton.y + 8, PALETTE.textPrimary);
 
-  const midTip = 'SAFE BEACON 0 START // HOVER ANY ICON';
-  const midAvailX = layout.nextButton.x + layout.nextButton.w + 8;
-  const midAvailW = layout.fpsButton.x - midAvailX - 8;
-  const midText = truncatePixelText(midTip, midAvailW);
-  drawPixelText(ctx, midText, midAvailX + Math.max(0, Math.floor((midAvailW - measurePixelText(midText)) / 2)), layout.footerBar.y + 19, PALETTE.textMuted, false);
+  for (const diff of layout.difficultyButtons) {
+    const active = state.difficulty === diff.difficulty;
+    drawRetroButton(ctx, diff.rect, {
+      fill: active ? '#1a4060' : PALETTE.ironMid,
+      topEdge: active ? PALETTE.shieldCyan : PALETTE.ironLight,
+      bottomEdge: '#0c1c28',
+      hovered: pointInRect(ui.pointerX, ui.pointerY, diff.rect),
+      shadowPx: 2,
+      outlinePx: 2,
+    });
+    drawPixelText(
+      ctx,
+      diff.label,
+      diff.rect.x + Math.floor((diff.rect.w - measurePixelText(diff.label)) / 2),
+      diff.rect.y + 8,
+      active ? PALETTE.textBlueOption : PALETTE.textPrimary,
+    );
+  }
 
   const hangarHighCap = ui.fpsCap === 'uncapped' || ui.fpsCap >= 90;
   drawRetroButton(ctx, layout.fpsButton, {
@@ -5453,6 +5503,16 @@ export function renderGameFrame(
   const animTick = state.mode === 'title' || state.mode === 'hangar' ? Math.floor(visualTimeSec * 24) : state.tick;
 
   drawHazardBackdropFX(ctx, state, hudLayout);
+  drawRichSpaceVista(
+    ctx,
+    animTick,
+    state.sectorIndex,
+    state.hazard,
+    state.mode,
+    W,
+    H,
+    state.mode === 'title' || state.mode === 'hangar' ? undefined : hudLayout.combatField,
+  );
   drawSpaceParallaxAndHazardRim(ctx, animTick, state.hazard, state.sectorIndex, state.hazardWarningRatio, state.mode, hudLayout);
 
   const drawSettingsIfOpen = (pausedNotice: boolean): void => {
@@ -5491,6 +5551,7 @@ export function renderGameFrame(
       pointerY: ui.pointerY,
       pointerInside: ui.pointerInside,
       tutorialEnabled: ui.tutorialEnabled ?? true,
+      continueLabel: ui.continueLabel ?? null,
       layout: hudLayout,
     });
     drawAudioControls(ctx, state, ui, hudLayout);

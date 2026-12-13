@@ -524,7 +524,7 @@ export function generateStoreInventory(
   ownedSystemIds?: readonly SystemId[],
 ): { readonly store: StoreState; readonly rng: SimRngState } {
   let rng = initialRng;
-  const pool = ['cleaver_beam', 'anvil_cannon_1', 'shrapnel_flak_1', 'arc_disruptor_2', 'pulse_repeater_1', 'phase_charge_1'];
+  const pool = ['cleaver_beam', 'anvil_cannon_1', 'shrapnel_flak_1', 'arc_disruptor_2', 'pulse_repeater_1', 'phase_charge_1', 'impulse_lance'];
   const offset = nextInt(rng, 0, pool.length - 1);
   rng = offset.rng;
   const picks: string[] = ['cleaver_beam'];

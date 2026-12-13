@@ -2,7 +2,7 @@
 
 Tactical starship roguelike. Jump eight sectors, keep the crew alive, and break the blockade at the Citadel.
 
-This game is based on [krunked-fpv/krunked-ftl](https://github.com/krunked-fpv/krunked-ftl). Impulse keeps that clean-room simulation and pushes the presentation: cyan impulse bolts, longer tracers, shock rings, heavier screen shake, a low-hull warning rim, punchier weapon and impact sounds, and a faster combat score.
+This game is based on [krunked-fpv/krunked-ftl](https://github.com/krunked-fpv/krunked-ftl). Impulse keeps that clean-room simulation. Round 2 adds a lit parallax vista (nebula clouds, a shaded planet and moon), shield and engine bloom, hull and room damage marks, a continue slot, hangar difficulty, the Impulse Lance and Corsair Lance, five new beacon events, the Impulse Coil, a steeper late-sector threat curve, and a touch command dock.
 
 Play it at <https://impulsebsd.github.io/impulse-ftl/> once GitHub Pages is set to deploy from GitHub Actions (Settings, Pages, Source: GitHub Actions). Pushes to `main` run `.github/workflows/ci.yml`, which builds with a relative asset base so the site works under the `/impulse-ftl/` subpath.
 
