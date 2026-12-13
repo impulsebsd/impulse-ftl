@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Impulse FTL is a tactical starship roguelike. Jump eight sectors, keep the crew alive, and break the blockade." />
+    <meta name="theme-color" content="#07090d" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <title>Impulse FTL</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #07090d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #game-canvas {
+        display: block;
+        background: #0b0e15;
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+        outline: 2px solid #000000;
+      }
+      #game-canvas:focus {
+        outline: 2px solid #000000;
+      }
+    </style>
+  </head>
+  <body>
+      <canvas id="game-canvas" width="768" height="432" aria-label="Impulse FTL tactical viewport"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
