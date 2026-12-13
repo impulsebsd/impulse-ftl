@@ -4,6 +4,8 @@
  * so the simulation and pixel HUD keep working while the browser paints the lattice.
  */
 
+import { isCompactPresentation } from '../assets/presentationMode';
+
 type TraceCtx = CanvasRenderingContext2D & {
   beginPath?: () => void;
   arc?: (x: number, y: number, r: number, a0: number, a1: number) => void;
@@ -73,6 +75,7 @@ export function drawFlowerOfLife(
 ): void {
   if (!canTrace(ctx)) return;
   drawSeedOfLife(ctx, cx, cy, radius, color, width, rotation);
+  if (isCompactPresentation()) return;
   for (let i = 0; i < 6; i += 1) {
     const a = rotation + (i * Math.PI) / 3 + Math.PI / 6;
     const dist = radius * Math.sqrt(3);
@@ -298,6 +301,11 @@ export function drawImpulseHull(ctx: CanvasRenderingContext2D, hull: ImpulseHull
   const spin = timeSec * (player ? 0.6 : -0.45);
   ctx.globalAlpha = 0.85;
   drawSeedOfLife(ctx, len * 0.05, 0, Math.max(10, rad * 0.38), inlay, 1, spin);
+  ctx.fillStyle = player ? '#bff6ff' : '#ffb08a';
+  ctx.beginPath!();
+  ctx.arc!(-len * 0.82, -rad * 0.42, 5, 0, Math.PI * 2);
+  ctx.arc!(-len * 0.82, rad * 0.42, 5, 0, Math.PI * 2);
+  ctx.fill!();
   drawVesica(ctx, -len * 0.35, 0, rad * 0.55, edge, 1, Math.PI / 2);
   if (boss) {
     drawSriYantra(ctx, len * 0.15, 0, rad * 0.7, '#ffd0a4', 1, spin);

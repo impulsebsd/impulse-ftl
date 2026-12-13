@@ -2,10 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="description" content="Impulse FTL is a tactical starship roguelike. Jump eight sectors, keep the crew alive, and break the blockade." />
     <meta name="theme-color" content="#07090d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Impulse" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <title>Impulse FTL</title>
     <style>
       *,
@@ -21,6 +27,24 @@
         height: 100%;
         overflow: hidden;
         background: #07090d;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding:
+          env(safe-area-inset-top)
+          env(safe-area-inset-right)
+          env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
+      }
+      #stage {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -34,27 +58,43 @@
       }
       #touch-dock {
         display: none;
-        width: min(960px, 100%);
+        width: 100%;
         gap: 6px;
         padding: 6px;
         background: #10151d;
         border-top: 2px solid #000000;
       }
       #touch-dock.visible {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
       #touch-dock button {
-        flex: 1 1 72px;
         min-height: 48px;
-        border: 2px solid #000000;
-        background: #1b2838;
-        color: #d5e8ff;
-        font: 700 13px ui-monospace, monospace;
+        border: 2px solid #e6c36a;
+        background: #143044;
+        color: #e7f6ff;
+        font: 700 12px "Segoe UI", sans-serif;
+        touch-action: manipulation;
       }
       #touch-dock button:active {
-        background: #24506a;
+        background: #1f6f86;
         color: #ffffff;
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        body {
+          flex-direction: row;
+        }
+        #touch-dock.visible {
+          width: 108px;
+          height: 100%;
+          overflow: auto;
+          grid-template-columns: 1fr;
+          border-top: 0;
+          border-left: 2px solid #000000;
+        }
+        #touch-dock button {
+          min-height: 44px;
+        }
       }
       #game-canvas:focus {
         outline: 2px solid #000000;
@@ -62,15 +102,30 @@
     </style>
   </head>
   <body>
+    <div id="stage">
       <canvas id="game-canvas" width="768" height="432" aria-label="Impulse FTL tactical viewport"></canvas>
-      <div id="touch-dock" hidden>
-        <button type="button" data-cmd="pause">PAUSE</button>
-        <button type="button" data-cmd="auto">AUTO</button>
-        <button type="button" data-cmd="open">OPEN</button>
-        <button type="button" data-cmd="seal">SEAL</button>
-        <button type="button" data-cmd="jump">JUMP</button>
-        <button type="button" data-cmd="fast">FAST</button>
-      </div>
+    </div>
+    <div id="touch-dock" hidden>
+      <button type="button" data-cmd="pause">PAUSE</button>
+      <button type="button" data-cmd="slow">x1</button>
+      <button type="button" data-cmd="fast">x2</button>
+      <button type="button" data-cmd="auto">AUTO</button>
+      <button type="button" data-cmd="w1">W1</button>
+      <button type="button" data-cmd="w2">W2</button>
+      <button type="button" data-cmd="w3">W3</button>
+      <button type="button" data-cmd="w4">W4</button>
+      <button type="button" data-cmd="open">DOORS</button>
+      <button type="button" data-cmd="seal">SEAL</button>
+      <button type="button" data-cmd="vent">VENT</button>
+      <button type="button" data-cmd="jump">JUMP</button>
+      <button type="button" data-cmd="cloak">CLOAK</button>
+      <button type="button" data-cmd="hack">HACK</button>
+      <button type="button" data-cmd="mind">MIND</button>
+      <button type="button" data-cmd="recall">RECALL</button>
+      <button type="button" data-cmd="battery">BATT</button>
+      <button type="button" data-cmd="ship">SHIP</button>
+      <button type="button" data-cmd="help">HELP</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

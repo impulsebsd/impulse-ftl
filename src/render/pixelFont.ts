@@ -2,7 +2,11 @@
  * Zero-antialiasing crisp proportional bitmap pixel font (`5px` cap height, `1..5px` glyph widths,
  * `+1px` horizontal character tracking) for native `1x` (`768x432` Wide / `640x360` Classic) rendering.
  * Keeps every glyph strictly pixel-locked (`Math.round`) with zero browser subpixel mixels.
+ * The live shell can switch these draws to device-resolution type.
  */
+
+import { isHifiPresentation } from '../assets/presentationMode';
+import { drawHifiLabel } from './hifiArt';
 
 export interface PixelGlyph {
   readonly width: number;
@@ -136,6 +140,7 @@ export function drawPixelText(
   const ox = Math.round(x);
   const oy = Math.round(y);
   const upper = text.toUpperCase();
+  if (isHifiPresentation() && drawHifiLabel(ctx, upper, ox, oy, color)) return;
 
   if (shadow && shadowAlpha > 0) {
     const clampedShadow = shadowAlpha >= 1 ? 1 : shadowAlpha;
@@ -200,6 +205,7 @@ export function drawPixelTextOutlined(
   const ox = Math.round(x);
   const oy = Math.round(y);
   const upper = text.toUpperCase();
+  if (isHifiPresentation() && drawHifiLabel(ctx, upper, ox, oy, color)) return;
 
   if (outlineRelativeAlpha > 0) {
     const clampedOutline = outlineRelativeAlpha >= 1 ? 1 : outlineRelativeAlpha;

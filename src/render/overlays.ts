@@ -55,6 +55,8 @@ import {
 } from './hitTest';
 import { drawThrusterFlicker } from './honeyVfx';
 import { drawFlowerOfLife, drawGoldenSpiral, drawMetatron, drawSriYantra, drawVectorWord } from './sacred';
+import { isHifiPresentation } from '../assets/presentationMode';
+import { paintHifiChrome } from './hifiArt';
 import {
   drawPixelText,
   drawPixelTextOutlined,
@@ -107,6 +109,10 @@ function drawPanel(
   topEdge: string = PALETTE.ironLight,
   bottomEdge: string = PALETTE.ironDark,
 ): void {
+  if (isHifiPresentation()) {
+    paintHifiChrome(ctx, r.x, r.y, r.w, r.h, fill, topEdge);
+    return;
+  }
   ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = fill;
@@ -134,6 +140,10 @@ function drawBtn(
 ): void {
   const shadow = opts.shadowPx ?? 2;
   const out = opts.outlinePx ?? 1;
+  if (isHifiPresentation()) {
+    paintHifiChrome(ctx, r.x, r.y, r.w, r.h, opts.disabled ? '#1a1f28' : opts.fill, opts.hovered ? '#ffffff' : (opts.topEdge ?? '#e6c36a'));
+    return;
+  }
   ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(r.x, r.y + r.h, r.w, shadow);
   ctx.fillRect(r.x, r.y, r.w, r.h);

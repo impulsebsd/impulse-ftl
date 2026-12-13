@@ -9,6 +9,8 @@
 
 import type { Point2 } from '../contracts';
 import type { SpriteCategory } from '../contracts/spriteSlots';
+import { isHifiPresentation } from './presentationMode';
+import { drawHifiSprite } from '../render/hifiArt';
 
 export interface AtlasFileEntry {
   readonly file: string;
@@ -335,6 +337,10 @@ export function drawSprite1x(
   const scale = opts.scale ?? sprite.integerScale;
   if (!Number.isInteger(scale) || scale < 1) {
     throw new RangeError(`drawSprite1x requires a positive integer scale, received ${String(scale)} for "${key}"`);
+  }
+
+  if (isHifiPresentation()) {
+    return drawHifiSprite(ctx as unknown as CanvasRenderingContext2D, sprite, key, x, y, opts);
   }
 
   const rawFrame = Math.trunc(opts.frame ?? 0);
