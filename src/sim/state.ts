@@ -223,6 +223,7 @@ export type StorePurchaseKind =
 export type Wave1Command =
   | SimCommand
   | { readonly type: 'select_hangar_ship'; readonly shipId: string }
+  | { readonly type: 'set_difficulty'; readonly difficulty: DifficultyId }
   | { readonly type: 'launch_hangar_ship' }
   | { readonly type: 'open_title' }
   | { readonly type: 'open_hangar' }

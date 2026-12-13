@@ -224,6 +224,7 @@ export function drawTitleScreen(
     readonly pointerY: number;
     readonly pointerInside: boolean;
     readonly tutorialEnabled: boolean;
+    readonly continueLabel?: string | null;
     readonly layout?: HudLayoutSpec;
   },
 ): void {
@@ -233,8 +234,8 @@ export function drawTitleScreen(
   const H = hudLayout.viewport.h;
   const isWide = W >= 768;
 
-  // Calm deep twilight tint band so wordmark & silhouette breathe cleanly
-  ctx.fillStyle = 'rgba(6, 10, 18, 0.34)';
+  // Light veil so the lit planet and nebula stay visible behind the wordmark
+  ctx.fillStyle = 'rgba(6, 10, 18, 0.16)';
   ctx.fillRect(0, 0, W, H);
 
   // Three slow integer-stepped parallax star layers drifting serenely leftward
@@ -328,6 +329,20 @@ export function drawTitleScreen(
   // Primary crisp 1x retro menu controls
   const layout = getTitleScreenLayout(hudLayout);
   const hoverNew = opts.pointerInside && pointInRect(opts.pointerX, opts.pointerY, layout.newVoyageButton);
+  const hoverContinue =
+    Boolean(opts.continueLabel) && opts.pointerInside && pointInRect(opts.pointerX, opts.pointerY, layout.continueButton);
+  if (opts.continueLabel) {
+    drawBtn(ctx, layout.continueButton, {
+      fill: '#1a4060',
+      topEdge: PALETTE.shieldCyan,
+      bottomEdge: '#0c1c28',
+      hovered: hoverContinue,
+      shadowPx: 3,
+      outlinePx: 2,
+    });
+    const cont = truncatePixelText(opts.continueLabel, layout.continueButton.w - 12);
+    drawCentered(ctx, cont, layout.continueButton, PALETTE.textBlueOption, true);
+  }
   const hoverTut = opts.pointerInside && pointInRect(opts.pointerX, opts.pointerY, layout.tutorialToggleButton);
   const hoverOpt = opts.pointerInside && pointInRect(opts.pointerX, opts.pointerY, layout.settingsButton);
   const hoverCtrl = opts.pointerInside && pointInRect(opts.pointerX, opts.pointerY, layout.controlsButton);

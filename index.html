@@ -31,6 +31,31 @@
         image-rendering: crisp-edges;
         image-rendering: pixelated;
         outline: 2px solid #000000;
+        touch-action: none;
+      }
+      #touch-dock {
+        display: none;
+        width: min(960px, 100%);
+        gap: 6px;
+        padding: 6px;
+        background: #10151d;
+        border-top: 2px solid #000000;
+      }
+      #touch-dock.visible {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      #touch-dock button {
+        flex: 1 1 72px;
+        min-height: 48px;
+        border: 2px solid #000000;
+        background: #1b2838;
+        color: #d5e8ff;
+        font: 700 13px ui-monospace, monospace;
+      }
+      #touch-dock button:active {
+        background: #24506a;
+        color: #ffffff;
       }
       #game-canvas:focus {
         outline: 2px solid #000000;
@@ -39,6 +64,14 @@
   </head>
   <body>
       <canvas id="game-canvas" width="768" height="432" aria-label="Impulse FTL tactical viewport"></canvas>
+      <div id="touch-dock" hidden>
+        <button type="button" data-cmd="pause">PAUSE</button>
+        <button type="button" data-cmd="auto">AUTO</button>
+        <button type="button" data-cmd="open">OPEN</button>
+        <button type="button" data-cmd="seal">SEAL</button>
+        <button type="button" data-cmd="jump">JUMP</button>
+        <button type="button" data-cmd="fast">FAST</button>
+      </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -145,6 +145,37 @@ export const WEAPON_CATALOG: readonly WeaponBlueprint[] = [
     scrapCost: SCALPEL_BEAM_ORACLE.scrapCost,
     rarity: SCALPEL_BEAM_ORACLE.rarity,
   },
+  {
+    id: 'impulse_lance',
+    displayName: 'Impulse Lance',
+    family: 'laser',
+    tags: ['laser'],
+    spriteSlotId: 'wpn_laser_compact',
+    projectileSlotId: 'proj_laser_bolt',
+    power: 2,
+    cooldownSec: 9,
+    shots: 2,
+    cosmeticDebrisShots: 0,
+    hullDamage: 1,
+    systemDamage: 1,
+    ionDamage: 0,
+    crewDamageHp: 15,
+    shieldPierce: 0,
+    fireChancePct: 10,
+    breachChancePct: 0,
+    stunChancePct: 0,
+    stunSec: 0,
+    emptyRoomDoubleHull: false,
+    ordnanceCost: 0,
+    projectileSpeedPxPerSec: 340,
+    beamLengthPx: 0,
+    scatterRadiusPx: 0,
+    interceptableByDefenseDrone: false,
+    maxChargeLevels: 1,
+    chainBoost: null,
+    scrapCost: 55,
+    rarity: 2,
+  },
   // Sovereign Dreadnought isolated artillery turret blueprints (bound strictly to FLAGSHIP_ARTILLERY_BAYS)
   {
     id: 'boss_tri_pulse',
@@ -1179,6 +1210,28 @@ export const CORSAIR_CRUISER_BLUEPRINT: ShipHullBlueprint = {
   ],
 };
 
+/** Fast mid-sector gunship built around the Impulse Lance. */
+export const CORSAIR_LANCE_BLUEPRINT: ShipHullBlueprint = {
+  ...CORSAIR_RAIDER_BLUEPRINT,
+  id: 'corsair_lance',
+  displayName: 'Corsair Lance',
+  spriteSlotId: 'hull_enemy_fighter',
+  maxHull: 12,
+  startReactor: 8,
+  startWeaponIds: ['impulse_lance', 'twin_bolt_1'],
+  startSystemLevels: {
+    ...CORSAIR_RAIDER_BLUEPRINT.startSystemLevels,
+    weapons: 3,
+    shields: 2,
+    engines: 3,
+  },
+  startCrew: [
+    { species: 'chitin', callsign: 'Skeel', roomId: 0 },
+    { species: 'terran', callsign: 'Voss', roomId: 1 },
+    { species: 'vexil', callsign: 'N-4', roomId: 5 },
+  ],
+};
+
 export type FlagshipBayId = FlagshipArtilleryBaySpec['id'];
 
 export const FLAGSHIP_PHASE_IDS: Readonly<Record<1 | 2 | 3, string>> = {
@@ -1476,6 +1529,7 @@ export const ENEMY_HULL_POOL: readonly ShipHullBlueprint[] = [
   CORSAIR_RAIDER_BLUEPRINT,
   DIRECTORATE_SCOUT_BLUEPRINT,
   CORSAIR_CRUISER_BLUEPRINT,
+  CORSAIR_LANCE_BLUEPRINT,
 ];
 
 const HULL_BY_ID: ReadonlyMap<string, ShipHullBlueprint> = new Map([
@@ -1484,6 +1538,7 @@ const HULL_BY_ID: ReadonlyMap<string, ShipHullBlueprint> = new Map([
   [CORSAIR_RAIDER_BLUEPRINT.id, CORSAIR_RAIDER_BLUEPRINT],
   [DIRECTORATE_SCOUT_BLUEPRINT.id, DIRECTORATE_SCOUT_BLUEPRINT],
   [CORSAIR_CRUISER_BLUEPRINT.id, CORSAIR_CRUISER_BLUEPRINT],
+  [CORSAIR_LANCE_BLUEPRINT.id, CORSAIR_LANCE_BLUEPRINT],
 ]);
 
 export function getHullBlueprint(id: string): ShipHullBlueprint {

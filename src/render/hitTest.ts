@@ -15,6 +15,7 @@ import {
   computeViewportShipShifts,
   type ActiveSimSpeed,
   type CrewEntityState,
+  type DifficultyId,
   type FpsCapOption,
   type HudLayoutSpec,
   type PixelRect,
@@ -57,6 +58,7 @@ export interface HangarScreenLayout {
   readonly nextButton: PixelRect;
   readonly fpsButton: PixelRect;
   readonly launchButton: PixelRect;
+  readonly difficultyButtons: readonly { readonly difficulty: DifficultyId; readonly label: string; readonly rect: PixelRect }[];
 }
 
 export function getHangarScreenLayout(layout: HudLayoutSpec = HUD_LAYOUT): HangarScreenLayout {
@@ -86,7 +88,28 @@ export function getHangarScreenLayout(layout: HudLayoutSpec = HUD_LAYOUT): Hanga
     nextButton: { x: 110, y: footerY + 10, w: 86, h: 22 },
     fpsButton: { x: launchX - 100, y: footerY + 10, w: 92, h: 22 },
     launchButton: { x: launchX, y: footerY + 7, w: 152, h: 26 },
+    difficultyButtons: buildDifficultyButtons(110 + 86 + 8, launchX - 100 - 8, footerY + 10),
   };
+}
+
+function buildDifficultyButtons(
+  x0: number,
+  x1: number,
+  y: number,
+): readonly { readonly difficulty: DifficultyId; readonly label: string; readonly rect: PixelRect }[] {
+  const defs: readonly { readonly difficulty: DifficultyId; readonly label: string }[] = [
+    { difficulty: 'recruit', label: 'REC' },
+    { difficulty: 'standard', label: 'STD' },
+    { difficulty: 'veteran', label: 'VET' },
+  ];
+  const gap = 4;
+  const inner = Math.max(36, x1 - x0);
+  const btnW = Math.max(28, Math.floor((inner - gap * 2) / 3));
+  return defs.map((d, i) => ({
+    difficulty: d.difficulty,
+    label: d.label,
+    rect: { x: x0 + i * (btnW + gap), y, w: btnW, h: 22 },
+  }));
 }
 
 export function getFpsCapChipRect(layout: HudLayoutSpec = HUD_LAYOUT): PixelRect {
@@ -197,6 +220,7 @@ export function getTopBarScrapClickRect(layout: HudLayoutSpec = HUD_LAYOUT): Pix
 
 export function getTitleScreenLayout(layout: HudLayoutSpec = HUD_LAYOUT): {
   readonly newVoyageButton: PixelRect;
+  readonly continueButton: PixelRect;
   readonly tutorialToggleButton: PixelRect;
   readonly settingsButton: PixelRect;
   readonly controlsButton: PixelRect;
@@ -207,6 +231,7 @@ export function getTitleScreenLayout(layout: HudLayoutSpec = HUD_LAYOUT): {
   const bx = Math.floor((W - btnW) / 2);
   if (isWide) {
     return {
+      continueButton: { x: bx, y: 250, w: btnW, h: 24 },
       newVoyageButton: { x: bx, y: 278, w: btnW, h: 26 },
       tutorialToggleButton: { x: bx, y: 311, w: btnW, h: 21 },
       settingsButton: { x: bx, y: 338, w: btnW, h: 21 },
@@ -214,6 +239,7 @@ export function getTitleScreenLayout(layout: HudLayoutSpec = HUD_LAYOUT): {
     };
   }
   return {
+    continueButton: { x: bx, y: 206, w: btnW, h: 20 },
     newVoyageButton: { x: bx, y: 230, w: btnW, h: 24 },
     tutorialToggleButton: { x: bx, y: 260, w: btnW, h: 19 },
     settingsButton: { x: bx, y: 285, w: btnW, h: 19 },

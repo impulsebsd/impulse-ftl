@@ -45,6 +45,12 @@ import {
   type TutorialControllerState,
 } from './app/tutorial';
 import {
+  clearRunSave,
+  formatContinueLabel,
+  loadRunSave,
+  saveRun,
+} from './app/runSave';
+import {
   loadVideoSettings,
   saveVideoSettings,
   type VideoSettings,
@@ -345,9 +351,14 @@ function bootstrap(): void {
   let videoSettings: VideoSettings = loadVideoSettings(storage);
   let activeLayout: HudLayoutSpec = getHudLayoutForPreset(videoSettings.viewportPreset);
 
+  const layoutViewport = (): { w: number; h: number } => {
+    const dock = document.getElementById('touch-dock');
+    const dockH = dock instanceof HTMLElement && !dock.hidden ? dock.offsetHeight : 0;
+    return { w: window.innerWidth, h: Math.max(240, window.innerHeight - dockH) };
+  };
   let currentScale: DisplayScaleResult = computeDisplayScale(
-    window.innerWidth,
-    window.innerHeight,
+    layoutViewport().w,
+    layoutViewport().h,
     activeLayout.viewport.w,
     activeLayout.viewport.h,
     videoSettings.scaleMode,
@@ -361,8 +372,9 @@ function bootstrap(): void {
       canvas.height = logicalH;
       ctx.imageSmoothingEnabled = DISPLAY_CONTRACT.imageSmoothingEnabled;
     }
+    const view = layoutViewport();
     if (videoSettings.scaleMode === 'integer') {
-      const intScale = computeIntegerScale(window.innerWidth, window.innerHeight, logicalW, logicalH);
+      const intScale = computeIntegerScale(view.w, view.h, logicalW, logicalH);
       currentScale = {
         mode: 'integer',
         scale: intScale.scale,
@@ -371,7 +383,7 @@ function bootstrap(): void {
         label: `${intScale.scale}X`,
       };
     } else {
-      currentScale = computeDisplayScale(window.innerWidth, window.innerHeight, logicalW, logicalH, 'fit');
+      currentScale = computeDisplayScale(view.w, view.h, logicalW, logicalH, 'fit');
     }
     canvas.style.width = `${currentScale.cssWidth}px`;
     canvas.style.height = `${currentScale.cssHeight}px`;
@@ -388,6 +400,9 @@ function bootstrap(): void {
   });
 
   let state: SimState = createInitialSimState(0x51a7f00d, 'standard', 'vanguard_a', 'title');
+  const resumed = loadRunSave(storage);
+  let continueLabel: string | null = resumed ? formatContinueLabel(resumed.summary) : null;
+  let lastAutosaveMs = 0;
   let atlasLoaded = false;
   const guard = createInputGuard();
   const transitions = new TransitionController();
@@ -598,6 +613,7 @@ function bootstrap(): void {
       scaleLabel: currentScale.label,
       isFullscreen: isFullscreenActive(),
       fullscreenSupported: isFullscreenSupported(),
+      continueLabel,
     };
   };
 
@@ -607,6 +623,29 @@ function bootstrap(): void {
     const result = stepSim(prev, commands, advance);
     state = result.state;
     audio.onSimStep(prev, state, result.events, commands);
+    if (state.mode === 'defeat' || state.mode === 'victory') {
+      if (continueLabel !== null) {
+        clearRunSave(storage);
+        continueLabel = null;
+      }
+    } else if (state.mode !== 'title' && state.mode !== 'hangar') {
+      const discrete =
+        !advance ||
+        prev.mode !== state.mode ||
+        prev.paused !== state.paused ||
+        prev.sectorMap.currentBeaconId !== state.sectorMap.currentBeaconId;
+      const now = performance.now();
+      if (discrete || now - lastAutosaveMs > 4000) {
+        lastAutosaveMs = now;
+        saveRun(storage, state);
+        continueLabel = formatContinueLabel({
+          sectorIndex: state.sectorIndex,
+          scrap: state.scrap,
+          difficulty: state.difficulty,
+          shipName: state.player.displayName,
+        });
+      }
+    }
     if (
       advance &&
       prev.enemy &&
@@ -784,6 +823,24 @@ function bootstrap(): void {
       applyCursorStyle();
       canvas.focus?.();
     }
+  };
+
+  const resumeSavedVoyage = (): void => {
+    const loaded = loadRunSave(storage);
+    if (!loaded) {
+      continueLabel = null;
+      uiDirty = true;
+      return;
+    }
+    const prev = state;
+    state = loaded.state;
+    continueLabel = formatContinueLabel(loaded.summary);
+    if (state.enemy || state.sectorIndex > 0 || state.encounterIndex > 0) {
+      tutorial = { ...tutorial, phase: 'done', step: null };
+    }
+    transitions.cancelAll();
+    audio.onSimStep(prev, state, [], []);
+    uiDirty = true;
   };
 
   const dispatchImmediate = (cmd: Wave1Command, instant: boolean = false): void => {
@@ -1316,6 +1373,10 @@ function bootstrap(): void {
     if (state.mode === 'title') {
       if (isRight) return;
       const tLayout = getTitleScreenLayout(activeLayout);
+      if (continueLabel && pointInRect(pt.x, pt.y, tLayout.continueButton)) {
+        resumeSavedVoyage();
+        return;
+      }
       if (pointInRect(pt.x, pt.y, tLayout.newVoyageButton)) {
         dispatchImmediate({ type: 'open_hangar' });
         return;
@@ -1374,6 +1435,12 @@ function bootstrap(): void {
       if (pointInRect(pt.x, pt.y, hangar.launchButton)) {
         dispatchImmediate({ type: 'launch_hangar_ship' });
         return;
+      }
+      for (const diff of hangar.difficultyButtons) {
+        if (pointInRect(pt.x, pt.y, diff.rect)) {
+          dispatchImmediate({ type: 'set_difficulty', difficulty: diff.difficulty });
+          return;
+        }
       }
       return;
     }
@@ -1950,6 +2017,11 @@ function bootstrap(): void {
       return;
     }
     if (state.mode === 'title' && !state.playtest.visible) {
+      if ((ev.key === 'c' || ev.key === 'C') && continueLabel) {
+        ev.preventDefault();
+        resumeSavedVoyage();
+        return;
+      }
       if (ev.key === 'Enter' || ev.code === 'Space') {
         ev.preventDefault();
         dispatchImmediate({ type: 'open_hangar' });
@@ -1976,6 +2048,14 @@ function bootstrap(): void {
       if (ev.key >= '1' && ev.key <= '7') {
         const bp = PLAYER_HULL_POOL[Number(ev.key) - 1];
         if (bp) dispatchImmediate({ type: 'select_hangar_ship', shipId: bp.id });
+        return;
+      }
+      if (ev.key === 'q' || ev.key === 'Q') {
+        ev.preventDefault();
+        const order = ['recruit', 'standard', 'veteran'] as const;
+        const idx = order.indexOf(state.difficulty);
+        const next = order[(idx + 1) % order.length] ?? 'standard';
+        dispatchImmediate({ type: 'set_difficulty', difficulty: next });
         return;
       }
       if (ev.key === 'Enter' || ev.code === 'Space') {
@@ -2349,6 +2429,28 @@ function bootstrap(): void {
   };
 
   canvas.setAttribute('tabindex', '0');
+  const dock = document.getElementById('touch-dock');
+  if (dock instanceof HTMLElement) {
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches === true;
+    const noHover = window.matchMedia?.('(hover: none)').matches === true;
+    const show = coarse || noHover;
+    dock.hidden = !show;
+    dock.classList.toggle('visible', show);
+    dock.addEventListener('pointerdown', (ev) => {
+      const btn = (ev.target as Element | null)?.closest('button');
+      if (!(btn instanceof HTMLButtonElement)) return;
+      ev.preventDefault();
+      const cmd = btn.dataset.cmd;
+      if (state.mode === 'title' || state.mode === 'hangar' || state.mode === 'defeat' || state.mode === 'victory') return;
+      if (cmd === 'pause') dispatchImmediate({ type: 'toggle_pause' });
+      else if (cmd === 'auto') dispatchImmediate({ type: 'toggle_global_autofire' });
+      else if (cmd === 'open') dispatchImmediate({ type: 'set_all_doors', open: true, includeAirlocks: false });
+      else if (cmd === 'seal') dispatchImmediate({ type: 'set_all_doors', open: false, includeAirlocks: true });
+      else if (cmd === 'jump') dispatchImmediate({ type: 'open_sector_map' });
+      else if (cmd === 'fast') dispatchImmediate({ type: 'set_speed', speed: state.activeSpeed >= 2 ? 1 : 2 });
+    });
+    applyViewportAndScale();
+  }
   render(1);
   requestAnimationFrame(frame);
 }

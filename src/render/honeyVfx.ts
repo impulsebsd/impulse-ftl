@@ -26,6 +26,7 @@ import {
   type WeaponSlotState,
 } from '../contracts';
 import type { FlagshipSurgeKind, VisualEffectState } from '../sim';
+import { paintGlow } from './vista';
 
 const BAYER_2X2 = [0, 2, 3, 1] as const;
 
@@ -311,6 +312,10 @@ export function drawThrusterFlicker(
   }
 
   // Hot white nozzle flash collar plus a cyan impulse-drive ring
+  paintGlow(ctx, '#7ef0ff', 12, () => {
+    ctx.fillStyle = (step & 1) === 0 ? '#ffffff' : '#fff4bf';
+    ctx.fillRect(bx + (dir < 0 ? -2 : 0), by - 1, 3, 3);
+  });
   ctx.fillStyle = (step & 1) === 0 ? '#ffffff' : '#fff4bf';
   ctx.fillRect(bx + (dir < 0 ? -2 : 0), by - 1, 3, 3);
   ctx.fillStyle = (step & 2) === 0 ? '#bff6ff' : '#3ec8ff';
@@ -787,6 +792,10 @@ export function drawProjectileTracer(
     ctx.fillRect(sx, sy, 1, 1);
   } else if (family === 'laser') {
     const hot = sourceSide === 'player' ? '#f4fdff' : '#ffe8e2';
+    paintGlow(ctx, sourceSide === 'player' ? '#6ee7ff' : '#ff6a45', 10, () => {
+      ctx.fillStyle = hot;
+      ctx.fillRect(px - 1, py - 1, 3, 3);
+    });
     const mid = sourceSide === 'player' ? '#3ecfff' : '#ff5a45';
     const dim = sourceSide === 'player' ? '#12485e' : '#6a1a16';
     for (let i = 2; i <= 16; i += 1) {
