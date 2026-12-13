@@ -140,7 +140,7 @@ export function drawPixelText(
   const ox = Math.round(x);
   const oy = Math.round(y);
   const upper = text.toUpperCase();
-  if (isHifiPresentation() && drawHifiLabel(ctx, upper, ox, oy, color)) return;
+  if (isHifiPresentation() && drawHifiLabel(ctx, upper, ox, oy, color, measurePixelText(upper))) return;
 
   if (shadow && shadowAlpha > 0) {
     const clampedShadow = shadowAlpha >= 1 ? 1 : shadowAlpha;
@@ -205,7 +205,7 @@ export function drawPixelTextOutlined(
   const ox = Math.round(x);
   const oy = Math.round(y);
   const upper = text.toUpperCase();
-  if (isHifiPresentation() && drawHifiLabel(ctx, upper, ox, oy, color)) return;
+  if (isHifiPresentation() && drawHifiLabel(ctx, upper, ox, oy, color, measurePixelText(upper))) return;
 
   if (outlineRelativeAlpha > 0) {
     const clampedOutline = outlineRelativeAlpha >= 1 ? 1 : outlineRelativeAlpha;

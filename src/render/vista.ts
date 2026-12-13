@@ -191,6 +191,7 @@ export function drawRichSpaceVista(
   const box = field ?? { x: 0, y: 0, w: width, h: height };
   const drift = Math.floor(tick / 18);
   const menu = mode === 'title' || mode === 'hangar';
+  if (paintLushNebula(ctx, box, pal, tick, menu, width, height)) return;
 
   ctx.save();
   fillCloud(ctx, box.x + box.w * 0.28 - (drift % 80), box.y + box.h * 0.38, menu ? 150 : 110, menu ? 46 : 34, pal.cloudA);
@@ -243,6 +244,92 @@ export function drawRoomDamage(
     ctx.fillRect(px, py, i % 2 === 0 ? 3 : 2, 1);
     ctx.fillRect(px + 1, py, 1, 2);
   }
+}
+
+function paintLushNebula(
+  ctx: CanvasRenderingContext2D,
+  box: VistaField,
+  pal: VistaPalette,
+  tick: number,
+  menu: boolean,
+  width: number,
+  height: number,
+): boolean {
+  const gctx = ctx as CanvasRenderingContext2D & {
+    createRadialGradient?: (x0: number, y0: number, r0: number, x1: number, y1: number, r1: number) => CanvasGradient;
+    beginPath?: () => void;
+    arc?: (x: number, y: number, r: number, a0: number, a1: number) => void;
+    fill?: () => void;
+  };
+  if (typeof gctx.createRadialGradient !== 'function') return false;
+  const drift = (tick % 240) / 240;
+  const warm = pal.glow === '#ff7a4a' || pal.glow === '#ffb15a';
+  const violet = pal.glow === '#c49bff';
+  const cores = warm
+    ? ['rgba(190, 60, 30, 0.62)', 'rgba(140, 30, 80, 0.5)', 'rgba(230, 130, 40, 0.42)', 'rgba(90, 24, 36, 0.55)']
+    : violet
+      ? ['rgba(110, 40, 180, 0.6)', 'rgba(36, 48, 160, 0.52)', 'rgba(180, 60, 170, 0.46)', 'rgba(30, 120, 160, 0.4)']
+      : ['rgba(36, 78, 190, 0.55)', 'rgba(120, 36, 150, 0.52)', 'rgba(20, 140, 160, 0.44)', 'rgba(70, 40, 130, 0.48)'];
+  const blobs: readonly { x: number; y: number; r: number; core: string }[] = [
+    { x: width * (0.18 + drift * 0.05), y: height * 0.38, r: width * 0.48, core: cores[0]! },
+    { x: width * 0.78, y: height * (0.62 - drift * 0.04), r: width * 0.4, core: cores[1]! },
+    { x: width * 0.5, y: height * 0.18, r: width * 0.32, core: cores[2]! },
+    { x: width * 0.12, y: height * 0.82, r: width * 0.28, core: cores[3]! },
+  ];
+  ctx.save();
+  ctx.fillStyle = cores[3]!;
+  ctx.fillRect(0, 0, width, height);
+  for (const b of blobs) {
+    const g = gctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    g.addColorStop(0, b.core);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
+  }
+  const planetR = menu ? (width >= 768 ? 54 : 36) : width >= 768 ? 40 : 26;
+  const planetX = menu ? width - planetR - 28 : box.x + planetR + 18;
+  const planetY = menu ? height - planetR - 18 : box.y + box.h - planetR - 6;
+  if (typeof gctx.beginPath === 'function' && typeof gctx.arc === 'function' && typeof gctx.fill === 'function') {
+    const atmos = gctx.createRadialGradient(planetX, planetY, planetR * 0.8, planetX, planetY, planetR * 1.35);
+    atmos.addColorStop(0, pal.atmos);
+    atmos.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = atmos;
+    gctx.beginPath();
+    gctx.arc(planetX, planetY, planetR * 1.35, 0, Math.PI * 2);
+    gctx.fill();
+    const body = gctx.createRadialGradient(planetX - planetR * 0.35, planetY - planetR * 0.4, planetR * 0.1, planetX, planetY, planetR);
+    body.addColorStop(0, pal.planet[3]);
+    body.addColorStop(0.35, pal.planet[2]);
+    body.addColorStop(0.72, pal.planet[1]);
+    body.addColorStop(1, pal.planet[0]);
+    ctx.fillStyle = body;
+    gctx.beginPath();
+    gctx.arc(planetX, planetY, planetR, 0, Math.PI * 2);
+    gctx.fill();
+    const moonR = Math.max(6, Math.round(planetR * 0.26));
+    const moonX = planetX - planetR - moonR - 8;
+    const moonY = planetY - Math.round(planetR * 0.4);
+    const moon = gctx.createRadialGradient(moonX - moonR * 0.3, moonY - moonR * 0.3, 1, moonX, moonY, moonR);
+    moon.addColorStop(0, '#f4f6f8');
+    moon.addColorStop(0.55, '#8a909c');
+    moon.addColorStop(1, '#1a1c22');
+    ctx.fillStyle = moon;
+    gctx.beginPath();
+    gctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+    gctx.fill();
+  } else {
+    drawAtmosphere(ctx, planetX, planetY, planetR, pal.atmos);
+    fillLitDisk(ctx, planetX, planetY, planetR, pal.planet);
+  }
+  ctx.fillStyle = pal.star;
+  for (let i = 0; i < 28; i += 1) {
+    const h = hashInt(i * 97 + (menu ? 3 : 11));
+    const sx = box.x + (h % Math.max(1, Math.floor(box.w)));
+    const sy = box.y + ((h >>> 8) % Math.max(1, Math.floor(box.h)));
+    ctx.fillRect(sx, sy, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1);
+  }
+  ctx.restore();
+  return true;
 }
 
 /** Rim light along the hull so the sprite separates from the nebula. */
