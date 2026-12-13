@@ -130,6 +130,7 @@ import {
   drawWarpStreaksOverlay,
 } from './overlays';
 import { drawHoverTooltip, type HoverTooltipSpec } from './tooltips';
+import { drawGeometricBurst, drawGeometricBolt, drawGeometricNode, drawGeometricShield, drawImpulseHull, drawSacredField } from './sacred';
 import { drawHullRim, drawRichSpaceVista, drawRoomDamage, paintGlow } from './vista';
 import {
   drawActiveBeamHoney,
@@ -1304,6 +1305,19 @@ function drawShieldLayers(
       });
     }
 
+    if (isOuter) {
+      drawGeometricShield(
+        ctx,
+        cx,
+        cy,
+        lrx,
+        lry,
+        ship.side === 'player' ? '#7ee7ff' : '#ff8a70',
+        tick / 60,
+        ship.shieldBubbles,
+      );
+    }
+
     ctx.fillStyle = isOuter ? (pulse ? '#7ae0ff' : PALETTE.shieldCyan) : '#3da8d4';
     for (let a = 0; a < maxAngle; a += 1) {
       const rad = (a * Math.PI) / 180;
@@ -1429,8 +1443,25 @@ function drawShip(
     }
   }
 
-  // Layer 2B: Hull exterior armor (only legacy hulls listed in `HULL_MATTE_PROFILES` receive cutout matting)
+  // Impulse hull: vesica body, bow, and a living engraving. Rooms paint over the center.
+  ctx.save();
+  if (ship.cloakedSec > 0) ctx.globalAlpha = 0.38;
+  drawImpulseHull(ctx, {
+    cx: hullCx,
+    cy: hullCy,
+    halfW: Math.floor(deckW / 2),
+    halfH: Math.floor(deckH / 2),
+    facing: ship.side === 'player' ? 1 : -1,
+    side: ship.side,
+    boss: bp.role === 'boss',
+    timeSec: state.tick / 60,
+  });
+  ctx.restore();
+
+  // Legacy bitmap armor kept faint so crew bays still read against the new silhouette.
   if (hasSprite(bp.spriteSlotId)) {
+    ctx.save();
+    ctx.globalAlpha = ship.cloakedSec > 0 ? 0.2 : 0.28;
     const spriteFrames = getSprite(bp.spriteSlotId)?.frames ?? 1;
     if (ship.cloakedSec > 0 && spriteFrames > 1) {
       drawSprite1x(ctx, bp.spriteSlotId, hullCx, hullCy, { frame: 1, flipX: hullFlipX });
@@ -1454,6 +1485,7 @@ function drawShip(
     } else {
       drawSprite1x(ctx, bp.spriteSlotId, hullCx, hullCy, { frame: 0, flipX: hullFlipX });
     }
+    ctx.restore();
   }
 
   drawHullRim(ctx, hullCx, hullCy, Math.floor(deckW / 2) + 6, Math.floor(deckH / 2) + 4, ship.side);
@@ -2428,6 +2460,14 @@ function drawProjectilesBeamsAndEffects(
     } else {
       drawSprite1x(ctx, proj.spriteSlotId, px, py, { frame, flipX });
     }
+    drawGeometricBolt(
+      ctx,
+      px,
+      py,
+      proj.sourceSide === 'player' ? '#9af0ff' : '#ffb08a',
+      state.tick / 60,
+      proj.family === 'missile' ? 9 : 6,
+    );
   }
 
   // Timed explosions, shield hex ripples, ion sparks & clamped floating pixel callouts
@@ -2472,6 +2512,7 @@ function drawEffect(
   }
   if (fx.kind === 'explosion') {
     drawImpactBurstHoney(ctx, 'explosion', x, y, ratio, fx.color, fx.id);
+    drawGeometricBurst(ctx, x, y, 8 + ratio * 28, fx.color || '#ffd27a', state.tick / 60);
     if (hasSprite('vfx_explosion_small')) {
       drawSprite1x(ctx, 'vfx_explosion_small', x, y, { frame: Math.floor(ratio * 5) });
     }
@@ -4448,6 +4489,7 @@ function drawSectorMapModal(ctx: CanvasRenderingContext2D, state: SimState, ui: 
     };
     if (isCurrent || node.isExit) paintGlow(ctx, nodeFill, 8, paintNode);
     else paintNode();
+    drawGeometricNode(ctx, nx, ny, r + 2, nodeFill, isCurrent, state.tick / 60);
 
     if (node.hasStore) {
       drawPixelText(ctx, 'STORE', nx - Math.floor(measurePixelText('STORE') / 2), ny - 13, PALETTE.shieldCyan);
@@ -4880,7 +4922,7 @@ function drawHangarScreen(ctx: CanvasRenderingContext2D, state: SimState, ui: Re
   const H = hudLayout.viewport.h;
 
   // Subtle dark iron deck wash over deep-space vista
-  ctx.fillStyle = 'rgba(8, 12, 20, 0.56)';
+  ctx.fillStyle = 'rgba(8, 12, 20, 0.42)';
   ctx.fillRect(0, 0, W, H);
 
   // Top header chrome
@@ -5513,6 +5555,9 @@ export function renderGameFrame(
     H,
     state.mode === 'title' || state.mode === 'hangar' ? undefined : hudLayout.combatField,
   );
+  const fieldAccent =
+    state.sectorIndex >= 6 ? '#e7c56a' : state.hazard === 'nebula' || state.hazard === 'ion_storm' ? '#c9a6ff' : '#7ee7ff';
+  drawSacredField(ctx, W, H, visualTimeSec, fieldAccent);
   drawSpaceParallaxAndHazardRim(ctx, animTick, state.hazard, state.sectorIndex, state.hazardWarningRatio, state.mode, hudLayout);
 
   const drawSettingsIfOpen = (pausedNotice: boolean): void => {
