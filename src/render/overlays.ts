@@ -54,7 +54,7 @@ import {
   type ShipUpgradeTabId,
 } from './hitTest';
 import { drawThrusterFlicker } from './honeyVfx';
-import { drawFlowerOfLife, drawGoldenSpiral, drawImpulseHull, drawMetatron, drawSriYantra, drawVectorWord } from './sacred';
+import { drawImpulseHull, drawVectorWord } from './sacred';
 import { isHifiPresentation } from '../assets/presentationMode';
 import { paintHifiChrome } from './hifiArt';
 import {
@@ -190,9 +190,6 @@ export function drawTitleScreen(
   // Light veil so the lit planet and nebula stay visible behind the wordmark
   ctx.fillStyle = 'rgba(6, 10, 18, 0.16)';
   ctx.fillRect(0, 0, W, H);
-  drawMetatron(ctx, W - 78, isWide ? 78 : 64, 14, 'rgba(230, 195, 106, 0.2)', 1);
-  drawGoldenSpiral(ctx, 70, H - 40, 3.2, 'rgba(126, 231, 255, 0.55)', 1.2, t * 0.15);
-  drawSriYantra(ctx, W - 90, 80, 28, 'rgba(230, 195, 106, 0.4)', 1, -t * 0.25);
 
   // Three slow integer-stepped parallax star layers drifting serenely leftward
   const layers = [
@@ -1301,8 +1298,6 @@ export function drawWarpStreaksOverlay(
   const intensity = tr.warpStreakIntensity;
   const count = Math.round(28 + intensity * 64);
   const t = tr.visualTimeSec;
-  drawMetatron(ctx, W / 2, H / 2, 22 + intensity * 30, 'rgba(126, 231, 255, 0.55)', 1.25);
-  drawFlowerOfLife(ctx, W / 2, H / 2, 18 + intensity * 16, 'rgba(230, 195, 106, 0.4)', 1, t);
 
   for (let i = 0; i < count; i += 1) {
     const h1 = hashU32(4111 + i * 73);
