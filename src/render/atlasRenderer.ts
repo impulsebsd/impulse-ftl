@@ -130,7 +130,7 @@ import {
   drawWarpStreaksOverlay,
 } from './overlays';
 import { drawHoverTooltip, type HoverTooltipSpec } from './tooltips';
-import { drawGeometricBurst, drawGeometricBolt, drawGeometricNode, drawGeometricShield, drawImpulseHull, drawSacredField } from './sacred';
+import { drawGeometricBurst, drawGeometricBolt, drawGeometricShield, drawImpulseHull } from './sacred';
 import { isHifiPresentation } from '../assets/presentationMode';
 import { paintHifiChrome, paintSystemInterior } from './hifiArt';
 import { drawHullRim, drawRichSpaceVista, drawRoomDamage, paintGlow } from './vista';
@@ -4535,7 +4535,6 @@ function drawSectorMapModal(ctx: CanvasRenderingContext2D, state: SimState, ui: 
     };
     if (isCurrent || node.isExit) paintGlow(ctx, nodeFill, 8, paintNode);
     else paintNode();
-    drawGeometricNode(ctx, nx, ny, r + 2, nodeFill, isCurrent, state.tick / 60);
 
     if (node.hasStore) {
       drawPixelText(ctx, 'STORE', nx - Math.floor(measurePixelText('STORE') / 2), ny - 13, PALETTE.shieldCyan);
@@ -5601,10 +5600,6 @@ export function renderGameFrame(
     H,
     state.mode === 'title' || state.mode === 'hangar' ? undefined : hudLayout.combatField,
   );
-  if (state.mode === 'title' || state.mode === 'hangar') {
-    const fieldAccent = state.sectorIndex >= 6 ? '#e7c56a' : '#7ee7ff';
-    drawSacredField(ctx, W, H, visualTimeSec, fieldAccent);
-  }
   drawSpaceParallaxAndHazardRim(ctx, animTick, state.hazard, state.sectorIndex, state.hazardWarningRatio, state.mode, hudLayout);
 
   const drawSettingsIfOpen = (pausedNotice: boolean): void => {
